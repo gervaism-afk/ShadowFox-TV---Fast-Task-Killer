@@ -181,14 +181,14 @@ object GitHubReleaseUpdater {
         val pm = context.packageManager
         return try {
             val archive = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+                pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
             } else {
                 @Suppress("DEPRECATION")
                 pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNATURES)
             } ?: return false
 
             if (archive.packageName != context.packageName) return false
-            installedSignerDigests(context) == archiveSignerDigests(archive)
+            matchingUpdateSigners(installedSignerDigests(context), archiveSignerDigests(archive))
         } catch (_: Exception) {
             false
         }
@@ -197,7 +197,7 @@ object GitHubReleaseUpdater {
     private fun installedSignerDigests(context: Context): Set<String> {
         val pm = context.packageManager
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
         } else {
             @Suppress("DEPRECATION")
             pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
@@ -209,8 +209,13 @@ object GitHubReleaseUpdater {
 
     private fun packageSignerDigests(info: android.content.pm.PackageInfo): Set<String> {
         val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val signingInfo = info.signingInfo ?: return emptySet()
-            if (signingInfo.hasMultipleSigners()) signingInfo.apkContentsSigners else signingInfo.signingCertificateHistory
+            val signingInfo = info.signingInfo
+            if (signingInfo != null) {
+                if (signingInfo.hasMultipleSigners()) signingInfo.apkContentsSigners else signingInfo.signingCertificateHistory
+            } else {
+                @Suppress("DEPRECATION")
+                info.signatures ?: emptyArray()
+            }
         } else {
             @Suppress("DEPRECATION")
             info.signatures ?: emptyArray()
