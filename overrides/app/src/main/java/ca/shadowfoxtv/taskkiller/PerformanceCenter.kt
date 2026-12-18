@@ -57,7 +57,13 @@ private fun Action(label: String, modifier: Modifier = Modifier, enabled: Boolea
             contentColor = if (selected || focused) Night else Ink,
             disabledContainerColor = Color(0xFF17222D), disabledContentColor = Muted),
         contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp)
-    ) { Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+    ) {
+        if (label in Tabs || label in listOf("Smart optimize", "RAM booster", "System scan", "Cache clean")) {
+            InstrumentIcon(label, if (!enabled) Muted else if (selected || focused) Night else Cyan, Modifier.size(17.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
 
 @Composable
@@ -143,7 +149,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
     }
     BackHandler(tab != "Dashboard") { tab = "Dashboard" }
     if (showTools) UserToolsDialog(manager) { showTools = false }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Night).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Night).instrumentBackdrop().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 720.dp
         Column(Modifier.widthIn(max = 1200.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

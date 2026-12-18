@@ -1,6 +1,11 @@
-# ShadowFox Ultra Cleaner 8.0 beta 3
+# ShadowFox Ultra Cleaner 8.0 beta 4
 
 Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
+
+## Beta 4
+- Rich instrument graphics: machined metallic bezels, segmented illuminated rings, numbered scales, shaded needles, lens highlights and digital inset readouts.
+- Custom vector navigation/action icons and illustrated connectivity, thermal and access tiles over a subtle engineering-grid background.
+- Retains real RAM/storage measurements and 15-second foreground sampling; decorative graphics are static and do not simulate sensor readings.
 
 ## Beta 3
 - New graphical dashboard with round memory and storage instrument dials, segmented ticks, smooth needles and large numerical readings.
