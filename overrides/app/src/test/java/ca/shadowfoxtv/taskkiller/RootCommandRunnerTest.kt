@@ -41,7 +41,7 @@ class RootCommandRunnerTest {
         assertEquals(5, inputs.size)
     }
 
-    @Test fun hungDiscoverySharesOneFiveSecondBudgetAndCachesDenial() {
+    @Test fun hungDiscoverySharesOneTwoSecondBudgetAndCachesDenial() {
         var now = 0L
         var attempts = 0
         val runner = RootCommandRunner(List(8) { "su-$it" }, { _, _, timeout ->
@@ -51,8 +51,8 @@ class RootCommandRunnerTest {
         }, { now })
         assertFalse(runner.isAvailable())
         assertFalse(runner.exec("cleanup", 1000).success)
-        assertEquals(5_000_000_000L, now)
-        assertEquals(5, attempts)
+        assertEquals(2_000_000_000L, now)
+        assertEquals(4, attempts)
     }
 
     @Test fun successfulNonRootIdentityDoesNotAuthorizeCommands() {
