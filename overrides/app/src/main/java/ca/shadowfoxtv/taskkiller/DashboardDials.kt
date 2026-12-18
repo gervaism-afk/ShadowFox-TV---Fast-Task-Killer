@@ -97,7 +97,7 @@ private fun InstrumentDial(title: String, value: Int?, detail: String, accent: C
                 scalePaint.color = android.graphics.Color.rgb(173, 199, 211)
                 scalePaint.textSize = 8.sp.toPx()
                 for (mark in listOf(0, 25, 50, 75, 100)) {
-                    val point = polar(radius * .63f, 135f + 2.7f * mark)
+                    val point = polar(radius * if (mark == 0 || mark == 100) 1.27f else .63f, 135f + 2.7f * mark)
                     drawContext.canvas.nativeCanvas.drawText(mark.toString(), point.x,
                         point.y - (scalePaint.ascent() + scalePaint.descent()) / 2, scalePaint)
                 }
@@ -172,8 +172,8 @@ private fun HorizontalSignal(label: String, value: String, kind: String, accent:
             InstrumentIcon(kind, accent, Modifier.size(23.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, color = DialMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
-            Text(value, color = DialInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(label, color = DialMuted, fontSize = 9.sp, lineHeight = 12.sp, letterSpacing = 1.5.sp)
+            Text(value, color = DialInk, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
