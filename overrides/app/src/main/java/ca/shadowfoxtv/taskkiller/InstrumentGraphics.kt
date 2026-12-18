@@ -89,6 +89,16 @@ internal fun InstrumentIcon(kind: String, tint: Color, modifier: Modifier = Modi
                 drawArc(tint,40f,295f,false,p(4f,4f),Size(16*u,16*u),style=Stroke(1.7f*u,cap=StrokeCap.Round))
                 line(20f,4f,20f,9f);line(15f,9f,20f,9f)
             }
+            "Check for updates", "Update now" -> {
+                line(12f,3f,12f,15f);line(7f,10f,12f,15f);line(17f,10f,12f,15f)
+                line(4f,17f,4f,21f);line(4f,21f,20f,21f);line(20f,21f,20f,17f)
+            }
+            "Later" -> {
+                drawCircle(tint,9*u,p(12f,12f),style=Stroke(1.6f*u))
+                line(12f,6f,12f,12f);line(12f,12f,16f,15f)
+            }
+            "Close" -> { line(6f,6f,18f,18f);line(18f,6f,6f,18f) }
+            "Back" -> { line(14f,5f,7f,12f);line(7f,12f,14f,19f);line(7f,12f,21f,12f) }
             else -> {
                 drawRoundRect(tint, p(6f, 6f), Size(12*u, 12*u), androidx.compose.ui.geometry.CornerRadius(2*u), style=Stroke(1.7f*u))
                 for (v in listOf(8f,12f,16f)) {

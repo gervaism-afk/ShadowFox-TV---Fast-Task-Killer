@@ -1,6 +1,10 @@
-# ShadowFox Ultra Cleaner 8.0 beta 7
+# ShadowFox Ultra Cleaner 8.0 beta 8
 
 Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
+
+## Beta 8
+- Carries the detailed instrument deck, soft focus light and signed V8 updater from Beta 7. Adds specific icons for update and dialog navigation controls.
+- Forward release used for device verification of the complete signed-feed, APK download and in-place self-update path from Beta 7.
 
 ## Beta 7
 - Adds a signed, isolated V8 update feed with automatic startup checks and Settings controls. APK size/hash, package/version and the original signing certificate must all match before an in-place update. Supported root installs reopen the app; other devices use Android's installer and unknown-source permission flow.
