@@ -1,6 +1,11 @@
-# ShadowFox Ultra Cleaner 8.0 beta 4
+# ShadowFox Ultra Cleaner 8.0 beta 5
 
 Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
+
+## Beta 5
+- Rebalanced console proportions with slim text/icon navigation and an underline selection marker.
+- Custom cut-corner primary control, smaller tool controls and independent D-pad focus brackets replace the repeated filled button blocks.
+- Larger floating glossy instruments and unboxed system status remove the repeated dashboard-card layout. Existing cleanup behavior is unchanged.
 
 ## Beta 4
 - Saturated electric-blue/cyan and orange/gold dial faces, colored halos, polished chrome rims and static glass highlights make the instruments stand out.

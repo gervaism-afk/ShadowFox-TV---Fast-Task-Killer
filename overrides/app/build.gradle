@@ -15,8 +15,8 @@ android {
         applicationId "ca.shadowfoxtv.taskkiller.beta"
         minSdk 23
         targetSdk 35
-        versionCode 80004
-        versionName "8.0.0-beta.4"
+        versionCode 80005
+        versionName "8.0.0-beta.5"
     }
 
     buildFeatures { compose true; buildConfig true }

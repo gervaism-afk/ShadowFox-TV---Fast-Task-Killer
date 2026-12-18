@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,7 +37,6 @@ private val DialInk = Color(0xFFF2F7FC)
 private val DialMuted = Color(0xFF8DA5B8)
 private val Ice = Color(0xFF00E5FF)
 private val Copper = Color(0xFFFFB52E)
-private val DialShape = RoundedCornerShape(20.dp)
 
 private fun storageLabel(value: Long): String = if (value >= 1073741824L)
     String.format(Locale.US, "%.1f GB", value / 1073741824.0)
@@ -51,15 +51,14 @@ private fun InstrumentDial(title: String, value: Int?, detail: String, accent: C
     } }
     val position by animateFloatAsState((value ?: 0).coerceIn(0, 100) / 100f,
         animationSpec = tween(650), label = title)
-    Column(modifier.background(Brush.linearGradient(listOf(lerp(Color(0xFF102331), accent, .20f), Color(0xFF101E29), Color(0xFF09131D))), DialShape)
-        .border(1.dp, accent.copy(alpha = .55f), DialShape).padding(12.dp)
+    Column(modifier.padding(horizontal=8.dp,vertical=6.dp)
         .semantics(mergeDescendants = true) { contentDescription = "$title: ${value?.let { "$it percent used" } ?: "Reading"}. $detail" },
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             InstrumentIcon(title, accent, Modifier.size(16.dp))
-            Text(title, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text(title, color = accent, fontSize = 12.sp,lineHeight=16.sp,fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
-        Box(Modifier.fillMaxWidth().height(188.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(208.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val radius = size.minDimension * .40f
                 val hub = Offset(size.width / 2, size.height * .49f)
@@ -141,7 +140,7 @@ private fun InstrumentDial(title: String, value: Int?, detail: String, accent: C
                 Text("IN USE", color = DialMuted, fontSize = 8.sp, letterSpacing = 2.sp)
             }
         }
-        Text(detail, color = DialInk, fontSize = 11.sp)
+        Text(detail, color = DialInk, fontSize = 11.sp,lineHeight=16.sp)
     }
 }
 
@@ -152,7 +151,7 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("YOUR DEVICE, AT A GLANCE", color = DialInk, fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+            Text("PERFORMANCE DECK", color = DialMuted, fontSize = 10.sp,lineHeight=16.sp,letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold)
             if (wide) Text(profile, color = DialMuted, fontSize = 11.sp)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -169,20 +168,19 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
 @Composable
 private fun DeviceSignals(snapshot: UltimateSnapshot?, modifier: Modifier) {
     Column(modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("SYSTEM STATUS", color = DialMuted, fontSize = 10.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+        Text("SYSTEM STATUS", color = DialMuted, fontSize = 10.sp,lineHeight=14.sp,letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
         HorizontalSignal("CONNECTION", snapshot?.network ?: "CHECKING", "network", if (snapshot?.network == "ONLINE") Color(0xFF83DFBA) else DialMuted)
         HorizontalSignal("THERMAL", snapshot?.temperatureStatus ?: "Reading…", "thermal", Copper)
         HorizontalSignal("ACCESS", snapshot?.mode ?: "Checking…", "access", Ice)
-        Text("LIVE TELEMETRY  /  15 SEC", color = DialMuted, fontSize = 9.sp, letterSpacing = 1.sp)
+        Text("LIVE TELEMETRY  /  15 SEC", color = DialMuted, fontSize = 9.sp,lineHeight=12.sp,letterSpacing = 1.sp)
     }
 }
 
 @Composable
 private fun HorizontalSignal(label: String, value: String, kind: String, accent: Color) {
-    Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(accent.copy(alpha=.10f), Color(0xCC0A1620))), RoundedCornerShape(12.dp))
-        .border(1.dp, accent.copy(alpha=.22f), RoundedCornerShape(12.dp)).padding(10.dp),
+    Row(Modifier.fillMaxWidth().padding(horizontal=4.dp,vertical=8.dp),
         verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(34.dp).background(accent.copy(alpha=.10f), RoundedCornerShape(10.dp)), contentAlignment=Alignment.Center) {
+        Box(Modifier.size(34.dp).background(accent.copy(alpha=.12f), CircleShape), contentAlignment=Alignment.Center) {
             InstrumentIcon(kind, accent, Modifier.size(23.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -45,31 +45,13 @@ else String.format(Locale.US, "%.0f MB", value.coerceAtLeast(0) / 1048576.0)
 
 @Composable
 private fun Action(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, selected: Boolean = false, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(10.dp)
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.onFocusChanged { focused = it.isFocused }
-            .border(if (focused) 3.dp else 1.dp, if (focused) Amber else if (selected) Cyan else Color(0xFF294457), shape),
-        shape = shape,
-        colors = ButtonDefaults.buttonColors(containerColor = if (selected || focused) Cyan else Panel,
-            contentColor = if (selected || focused) Night else Ink,
-            disabledContainerColor = Color(0xFF17222D), disabledContentColor = Muted),
-        contentPadding = PaddingValues(horizontal = 9.dp, vertical = 8.dp)
-    ) {
-        if (label in Tabs || label in listOf("Smart optimize", "RAM booster", "System scan", "Cache clean")) {
-            InstrumentIcon(label, if (!enabled) Muted else if (selected || focused) Night else Cyan, Modifier.size(17.dp))
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    }
+    ConsoleAction(label,modifier,enabled,selected=selected,onClick=onClick)
 }
 
 @Composable
 private fun Section(title: String, modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.background(Panel, RoundedCornerShape(14.dp))
-        .border(1.dp, Color(0xFF264256), RoundedCornerShape(14.dp)).padding(14.dp),
+    Column(modifier.background(Panel.copy(alpha=.65f), RoundedCornerShape(4.dp))
+        .border(1.dp, Color(0xFF264256), RoundedCornerShape(4.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = Cyan, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         body()
@@ -153,16 +135,16 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
         val wide = maxWidth >= 720.dp
         Column(Modifier.widthIn(max = 1200.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Image(painterResource(R.drawable.shadowfox_logo), "ShadowFox", Modifier.size(52.dp))
+                Image(painterResource(R.drawable.shadowfox_logo), "ShadowFox", Modifier.size(40.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("SHADOWFOX ULTRA CLEANER", color = Ink, fontWeight = FontWeight.Black, fontSize = if (wide) 23.sp else 16.sp)
-                    Text("PERFORMANCE IN FOCUS  •  ${BuildConfig.VERSION_NAME}", color = Cyan, fontSize = 11.sp, letterSpacing = 1.sp)
+                    Text("SHADOWFOX ULTRA CLEANER", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = if (wide) 20.sp else 16.sp,lineHeight=24.sp)
+                    Text("PERFORMANCE CONSOLE  /  ${BuildConfig.VERSION_NAME}", color = Cyan, fontSize = 9.sp,lineHeight=14.sp,letterSpacing = 1.sp)
                 }
                 if (wide) Text(snapshot?.mode ?: "Checking capabilities", color = Amber, fontSize = 12.sp)
             }
             Tabs.chunked(if (wide) 6 else 3).forEach { group ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    group.forEach { name -> Action(name, Modifier.weight(1f), selected = name == tab) { tab = name } }
+                    group.forEach { name -> ConsoleTab(name,selected=name==tab,modifier=Modifier.weight(1f)) { tab=name } }
                 }
             }
             if (busy || result != null || status != "Ready") {
@@ -185,26 +167,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                 DashboardDials(snapshot, profile, wide)
                             }
                             item {
-                                if (wide) {
-                                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Action("Smart optimize", Modifier.weight(1.15f), !busy, selected = true) { start(CleanupAction.SMART) }
-                                            Action("RAM booster", Modifier.weight(1f), !busy) { start(CleanupAction.RAM) }
-                                            Action("System scan", Modifier.weight(1f), !busy) { start(CleanupAction.SCAN) }
-                                            Action("Cache clean", Modifier.weight(1f), !busy) { start(CleanupAction.CACHE) }
-                                        }
-                                } else {
-                                  Section("Quick actions", Modifier.fillMaxWidth()) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Action("RAM booster", Modifier.weight(1f), !busy) { start(CleanupAction.RAM) }
-                                        Action("Smart optimize", Modifier.weight(1f), !busy) { start(CleanupAction.SMART) }
-                                    }
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Action("System scan", Modifier.weight(1f), !busy) { start(CleanupAction.SCAN) }
-                                        Action("Cache clean", Modifier.weight(1f), !busy) { start(CleanupAction.CACHE) }
-                                    }
-                                    Text("Memory + cache cleanup • Android controls which apps can be stopped", color = Muted, fontSize = 10.sp)
-                                  }
-                                }
+                                ConsoleToolDeck(wide,busy) { start(it) }
                             }
                         }
                         "Streaming" -> {
