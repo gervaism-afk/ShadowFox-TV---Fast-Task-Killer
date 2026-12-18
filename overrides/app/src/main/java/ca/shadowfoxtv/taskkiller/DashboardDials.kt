@@ -42,6 +42,8 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
     val score = snapshot?.health?.toFloat()
     val memoryText = snapshot?.let { storageLabel(it.freeRam)+" free" } ?: "Reading…"
     val diskText = snapshot?.let { storageLabel(it.freeStorage)+" free" } ?: "Reading…"
+    val memoryTotal = snapshot?.totalRam?.takeIf { it > 0 }?.let { storageLabel(it)+" total" }
+    val diskTotal = snapshot?.totalStorage?.takeIf { it > 0 }?.let { storageLabel(it)+" total" }
     val network = snapshot?.network ?: "Checking"
     val thermal = snapshot?.temperatureStatus ?: "Reading"
     val ramPos by animateFloatAsState((ram ?: 0).toFloat(),tween(650),label="Memory")
@@ -74,18 +76,18 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
     val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign=Paint.Align.CENTER } }
     Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().then(if(wide) Modifier.height(296.dp) else Modifier.aspectRatio(.93f))
-            .semantics { contentDescription="$clock. Memory ${ram ?: "unknown"} percent used, $memoryText. Device health ${score ?: "unknown"} out of 100. Storage ${storage ?: "unknown"} percent used, $diskText." }) {
+            .semantics { contentDescription="$clock. Memory ${ram ?: "unknown"} percent used, $memoryText, ${memoryTotal.orEmpty()}. Device health ${score ?: "unknown"} out of 100. Storage ${storage ?: "unknown"} percent used, $diskText, ${diskTotal.orEmpty()}." }) {
             val unit = if(wide) min(size.width/764f,size.height/296f) else min(size.width/420f,size.height/450f)
-            fun dial(x: Float,y: Float,r: Float,title: String,value: Float?,position: Float,detail: String) {
+            fun dial(x: Float,y: Float,r: Float,title: String,value: Float?,position: Float,detail: String,total: String? = null) {
                 withTransform({
                     translate(center.x+x*unit,y*unit)
                     scale(r*unit/170f,r*unit/170f,Offset.Zero)
-                }) { tachometer(paint,title,value,position,detail,clock) }
+                }) { tachometer(paint,title,value,position,detail,clock,total) }
             }
             val dx = if (wide) 263f else 104f
             val side = if (wide) 115f else 103f
-            dial(-dx,side+6,side,"MEMORY",ram,ramPos,memoryText)
-            dial(dx,side+6,side,"STORAGE",storage,diskPos,diskText)
+            dial(-dx,side+6,side,"MEMORY",ram,ramPos,memoryText,memoryTotal)
+            dial(dx,side+6,side,"STORAGE",storage,diskPos,diskText,diskTotal)
             dial(0f,if(wide) 152f else 322f,if(wide) 149f else 129f,"DEVICE HEALTH",score,scorePos,"100 max")
         }
         Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceEvenly,
@@ -102,7 +104,7 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
 
 
 // Shared 340-unit instrument. The outer sweep and inset scale are concentric.
-private fun DrawScope.tachometer(paint: Paint,title: String,value: Float?,position: Float,detail: String,clock: String) {
+private fun DrawScope.tachometer(paint: Paint,title: String,value: Float?,position: Float,detail: String,clock: String,total: String?) {
     val o=Offset.Zero
     val health=title=="DEVICE HEALTH"
     fun pt(angle:Float,r:Float):Offset {
@@ -118,10 +120,14 @@ private fun DrawScope.tachometer(paint: Paint,title: String,value: Float?,positi
     }
     fun line(x:Float,y:Float,x2:Float,y2:Float,c:Color,w:Float=1.6f) =
         drawLine(c,Offset(x,y),Offset(x2,y2),w,StrokeCap.Round)
-    fun label(s:String,x:Float,y:Float,h:Float,ink:Color,bold:Boolean=false,squeeze:Float=1f) {
+    fun label(s:String,x:Float,y:Float,h:Float,ink:Color,bold:Boolean=false,squeeze:Float=1f,maxWidth:Float=Float.POSITIVE_INFINITY) {
         paint.textSize=h
         paint.typeface=if(bold) condensed else normal
         paint.textScaleX=squeeze
+        if (maxWidth.isFinite()) {
+            val width = paint.measureText(s)
+            if (width > maxWidth) paint.textScaleX *= maxWidth / width
+        }
         paint.color=ink.toArgb()
         drawContext.canvas.nativeCanvas.drawText(s,x,y,paint)
     }
@@ -173,7 +179,12 @@ private fun DrawScope.tachometer(paint: Paint,title: String,value: Float?,positi
     val reading=value?.let { String.format(Locale.US,"%.1f",it) } ?: "—"
     label(reading,-3f,-25f,47f,white,true,if(reading.length>4) .82f else .95f)
     label(if(health) "POINTS" else "% USED",0f,-4f,10.5f,violet)
-    label(detail,0f,12f,15f,Color(0xFFD7BAF8))
+    if (total == null) {
+        label(detail,0f,12f,15f,Color(0xFFD7BAF8))
+    } else {
+        label(detail,0f,14f,17f,white,true,maxWidth=94f)
+        label(total,0f,33f,17f,ice,true,maxWidth=84f)
+    }
     // Six line indicators in the positions of the reference instrument lights.
     val left=cyan.copy(.87f)
     val right=berry.copy(.82f)
@@ -209,6 +220,6 @@ private fun DrawScope.tachometer(paint: Paint,title: String,value: Float?,positi
         ring(86f,200f,140f,1.6f,cyan.copy(.5f),base)
         ring(73f,200f,140f,8f,pink.copy(.43f),base)
         ring(78f,200f,140f,1.2f,pink,base)
-        label(clock,0f,107f,18f,Color(0xFF90E4FF),true)
+        if (health) label(clock,0f,107f,18f,Color(0xFF90E4FF),true)
     }
 }
