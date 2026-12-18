@@ -3,6 +3,7 @@
 Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
 
 ## Beta 4
+- Saturated electric-blue/cyan and orange/gold dial faces, colored halos, polished chrome rims and static glass highlights make the instruments stand out.
 - Rich instrument graphics: machined metallic bezels, segmented illuminated rings, numbered scales, shaded needles, lens highlights and digital inset readouts.
 - Custom vector navigation/action icons and illustrated connectivity, thermal and access tiles over a subtle engineering-grid background.
 - Retains real RAM/storage measurements and 15-second foreground sampling; decorative graphics are static and do not simulate sensor readings.
