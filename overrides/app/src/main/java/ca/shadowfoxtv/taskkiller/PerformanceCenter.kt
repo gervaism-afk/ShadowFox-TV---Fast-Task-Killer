@@ -179,15 +179,15 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                 DashboardDials(snapshot, profile, wide)
                             }
                             item {
-                                Section("Quick actions", Modifier.fillMaxWidth()) {
-                                    if (wide) {
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (wide) {
+                                        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Action("Smart optimize", Modifier.weight(1.15f), !busy, selected = true) { start(CleanupAction.SMART) }
                                             Action("RAM booster", Modifier.weight(1f), !busy) { start(CleanupAction.RAM) }
                                             Action("System scan", Modifier.weight(1f), !busy) { start(CleanupAction.SCAN) }
                                             Action("Cache clean", Modifier.weight(1f), !busy) { start(CleanupAction.CACHE) }
                                         }
-                                    } else {
+                                } else {
+                                  Section("Quick actions", Modifier.fillMaxWidth()) {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Action("RAM booster", Modifier.weight(1f), !busy) { start(CleanupAction.RAM) }
                                         Action("Smart optimize", Modifier.weight(1f), !busy) { start(CleanupAction.SMART) }
@@ -196,8 +196,8 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                         Action("System scan", Modifier.weight(1f), !busy) { start(CleanupAction.SCAN) }
                                         Action("Cache clean", Modifier.weight(1f), !busy) { start(CleanupAction.CACHE) }
                                     }
-                                    }
                                     Text("Memory + cache cleanup • Android controls which apps can be stopped", color = Muted, fontSize = 10.sp)
+                                  }
                                 }
                             }
                         }
