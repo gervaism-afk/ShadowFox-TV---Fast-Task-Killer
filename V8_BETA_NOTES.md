@@ -1,6 +1,11 @@
-# ShadowFox Ultra Cleaner 8.0 beta 5
+# ShadowFox Ultra Cleaner 8.0 beta 6
 
 Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
+
+## Beta 6
+- Extends the approved console design through Streaming, Applications, Device Center, Settings, results and support: flat sections and dividers replace nested bordered cards.
+- Compact app rows show real app icons and inline controls; icon loading stays off the UI thread. Device and network details use open readouts. History and diagnostic lines support remote focus and scrolling.
+- Support tools use the same custom controls and cut-corner dialog surface. Cleanup, app protection, maintenance, reporting and export behavior are unchanged.
 
 ## Beta 5
 - Rebalanced console proportions with slim text/icon navigation and an underline selection marker.

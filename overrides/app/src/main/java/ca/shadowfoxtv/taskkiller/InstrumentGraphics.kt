@@ -45,7 +45,7 @@ internal fun InstrumentIcon(kind: String, tint: Color, modifier: Modifier = Modi
         fun line(x1: Float, y1: Float, x2: Float, y2: Float) =
             drawLine(tint, p(x1, y1), p(x2, y2), 1.7f * u, StrokeCap.Round)
         when (kind) {
-            "network", "Streaming" -> {
+            "network", "Streaming", "Run network diagnostics" -> {
                 for (r in listOf(5f, 9f, 13f)) {
                     drawArc(tint, 220f, 100f, false, p(12f-r, 19f-r), Size(r*2*u, r*2*u), style = Stroke(1.7f*u, cap=StrokeCap.Round))
                 }
@@ -57,7 +57,7 @@ internal fun InstrumentIcon(kind: String, tint: Color, modifier: Modifier = Modi
                 line(12f, 9f, 12f, 18f)
                 for (y in listOf(6f, 10f, 14f)) line(18f, y, 20f, y)
             }
-            "access", "Settings" -> {
+            "access", "Settings", "Protect", "Unprotect", "Health alerts and support" -> {
                 val path = Path().apply { moveTo(12*u, 2*u); lineTo(21*u, 6*u); lineTo(20*u, 14*u); quadraticBezierTo(18*u, 20*u, 12*u, 22*u); quadraticBezierTo(6*u, 20*u, 4*u, 14*u); lineTo(3*u, 6*u); close() }
                 drawPath(path, tint.copy(alpha=.12f)); drawPath(path, tint, style=Stroke(1.6f*u))
                 line(8f, 12f, 11f, 15f); line(11f, 15f, 16f, 9f)
@@ -71,7 +71,7 @@ internal fun InstrumentIcon(kind: String, tint: Color, modifier: Modifier = Modi
                 val path = Path().apply { moveTo(14*u, 2*u); lineTo(5*u, 14*u); lineTo(11*u, 14*u); lineTo(10*u, 22*u); lineTo(20*u, 9*u); lineTo(13*u, 9*u); close() }
                 drawPath(path, tint.copy(alpha=.22f)); drawPath(path, tint, style=Stroke(1.6f*u))
             }
-            "Cache clean" -> {
+            "Cache clean", "Clear cache", "Daily cache maintenance" -> {
                 line(8f, 10f, 18f, 20f); line(5f, 13f, 15f, 23f); line(6f, 12f, 16f, 22f)
                 line(8f, 10f, 14f, 4f); line(14f, 4f, 18f, 8f); line(18f, 8f, 12f, 14f)
                 line(3f, 5f, 7f, 5f); line(5f, 3f, 5f, 7f)
@@ -80,6 +80,14 @@ internal fun InstrumentIcon(kind: String, tint: Color, modifier: Modifier = Modi
                 drawArc(tint, 140f, 260f, false, p(2f, 3f), Size(20*u, 20*u), style=Stroke(1.7f*u, cap=StrokeCap.Round))
                 line(12f, 13f, 17f, 7f); drawCircle(tint, 2*u, p(12f, 13f))
                 line(4f, 9f, 6f, 10f); line(12f, 4f, 12f, 6f)
+            }
+            "Launch", "Prepare and launch" -> {
+                val play=Path().apply { moveTo(8*u,4*u); lineTo(20*u,12*u); lineTo(8*u,20*u); close() }
+                drawPath(play,tint.copy(alpha=.18f));drawPath(play,tint,style=Stroke(1.6f*u))
+            }
+            "Refresh" -> {
+                drawArc(tint,40f,295f,false,p(4f,4f),Size(16*u,16*u),style=Stroke(1.7f*u,cap=StrokeCap.Round))
+                line(20f,4f,20f,9f);line(15f,9f,20f,9f)
             }
             else -> {
                 drawRoundRect(tint, p(6f, 6f), Size(12*u, 12*u), androidx.compose.ui.geometry.CornerRadius(2*u), style=Stroke(1.7f*u))

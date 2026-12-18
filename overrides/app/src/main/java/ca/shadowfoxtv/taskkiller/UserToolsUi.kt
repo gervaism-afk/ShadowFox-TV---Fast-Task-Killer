@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -77,9 +78,9 @@ internal fun AppFilterDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(.92f).border(1.dp, Color(0x6657CBE5), RoundedCornerShape(22.dp)),
+        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(.92f),
         containerColor = Color(0xFF0A2030), titleContentColor = Color.White, textContentColor = Color.White,
-        shape = RoundedCornerShape(22.dp), tonalElevation = 8.dp,
+        shape = CutCornerShape(topEnd=12.dp,bottomStart=12.dp), tonalElevation = 0.dp,
         title = { Text("Filter apps", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = (configuration.screenHeightDp * .55f).dp)
@@ -128,9 +129,9 @@ internal fun AppsHelpDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(.92f).border(1.dp, Color(0x6657CBE5), RoundedCornerShape(22.dp)),
+        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(.92f),
         containerColor = Color(0xFF0A2030), titleContentColor = Color.White, textContentColor = Color.White,
-        shape = RoundedCornerShape(22.dp), tonalElevation = 8.dp,
+        shape = CutCornerShape(topEnd=12.dp,bottomStart=12.dp), tonalElevation = 0.dp,
         title = { Text("Apps guide", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = (LocalConfiguration.current.screenHeightDp * .55f).dp)
@@ -147,10 +148,8 @@ internal fun AppsHelpDialog(onDismiss: () -> Unit) {
 @Composable
 private fun AppsHelpEntry(title: String, description: String) {
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(12.dp)
     Column(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.focusable()
-        .border(1.dp, if (focused) Color(0xFF00D9F5) else Color(0x3349B9D5), shape)
-        .background(if (focused) Color(0xFF123449) else Color(0xFF0C2636), shape)
+        .consoleFocus(focused).consoleRule()
         .padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, color = Color(0xFF70D6E9), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text(description, color = Color(0xFFE3EDF2), fontSize = 12.sp, lineHeight = 17.sp)
@@ -207,15 +206,15 @@ internal fun UserToolsDialog(manager: UltimateManager, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(.92f).border(1.dp, Color(0x6657CBE5), RoundedCornerShape(22.dp)),
+        modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(.92f),
         containerColor = Color(0xFF0A2030), titleContentColor = Color.White, textContentColor = Color.White,
-        shape = RoundedCornerShape(22.dp), tonalElevation = 8.dp,
+        shape = CutCornerShape(topEnd=12.dp,bottomStart=12.dp), tonalElevation = 0.dp,
         title = { Text(if (report == null) "Health & support" else "Support report", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = contentHeight).verticalScroll(dialogScroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (report == null) {
                     Text(health, color = Color(0xFFEAF8FC), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().background(Color(0xFF102E40), RoundedCornerShape(12.dp)).padding(12.dp))
+                        modifier = Modifier.fillMaxWidth().consoleRule().padding(vertical=10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ToolAction("LOW-STORAGE ALERTS: ${if (settings.lowStorage) "ON" else "OFF"}", Modifier.weight(1f)) { change(settings.copy(lowStorage = !settings.lowStorage)) }
                         ToolAction("WARN BELOW: ${settings.thresholdMb} MB", Modifier.weight(1f)) {
@@ -287,17 +286,5 @@ internal fun UserToolsDialog(manager: UltimateManager, onDismiss: () -> Unit) {
 
 @Composable
 private fun ToolAction(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    Button(onClick = onClick, enabled = enabled,
-        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
-            .border(1.dp, if (focused) Color(0xFF00D9F5) else Color(0x335C879B), RoundedCornerShape(12.dp)),
-        shape = RoundedCornerShape(12.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (focused) Color(0xFF1B536A) else Color(0xFF12334A),
-            contentColor = Color.White,
-            disabledContainerColor = Color(0xFF162630),
-            disabledContentColor = Color(0xFF82949E)
-        )) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    }
+    ConsoleAction(label,modifier.fillMaxWidth(),enabled,onClick=onClick)
 }

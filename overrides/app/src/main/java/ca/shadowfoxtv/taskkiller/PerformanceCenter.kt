@@ -50,16 +50,15 @@ private fun Action(label: String, modifier: Modifier = Modifier, enabled: Boolea
 
 @Composable
 private fun Section(title: String, modifier: Modifier = Modifier, body: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.background(Panel.copy(alpha=.65f), RoundedCornerShape(4.dp))
-        .border(1.dp, Color(0xFF264256), RoundedCornerShape(4.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, color = Cyan, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    Column(modifier.consoleRule().padding(top=10.dp,bottom=16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(title, color = Cyan, fontSize = 14.sp,lineHeight=18.sp,fontWeight = FontWeight.SemiBold)
         body()
     }
 }
 
 @Composable
-private fun Detail(value: String) { Text(value, color = Muted, fontSize = 13.sp) }
+private fun Detail(value: String) { Text(value, color = Muted, fontSize = 12.sp,lineHeight=18.sp) }
 
 @Composable
 internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = "Dashboard") {
@@ -174,7 +173,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                             item {
                                 Section("Streaming readiness", Modifier.fillMaxWidth()) {
                                     Detail("Prepare a player without clearing its cache. Protect frequently used players in Applications.")
-                                    Action("Run network diagnostics", enabled = !busy) {
+                                    Action("Run network diagnostics", Modifier.widthIn(max=300.dp), enabled = !busy) {
                                         busy = true; status = "Testing connection"
                                         scope.launch {
                                             try { network = manager.networkReport(); status = "Ready" }
@@ -183,34 +182,33 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                             finally { busy = false }
                                         }
                                     }
-                                    network?.let { Detail("${it.transport} • TCP latency: ${if (it.pingMs < 0) "unavailable" else "${it.pingMs} ms"} • DNS: ${if (it.dnsMs < 0) "unavailable" else "${it.dnsMs} ms"}") }
+                                    network?.let { ConsoleFacts(listOf("Connection" to it.transport,
+                                        "TCP latency" to if(it.pingMs<0) "Unavailable" else "${it.pingMs} ms",
+                                        "DNS lookup" to if(it.dnsMs<0) "Unavailable" else "${it.dnsMs} ms"),wide) }
                                 }
                             }
                             items(appList.orEmpty(), key = { it.packageName }) { app ->
-                                Section(app.label, Modifier.fillMaxWidth()) {
-                                    Action("Prepare and launch", enabled = !busy) { start(CleanupAction.RAM, app.packageName) }
+                                ConsoleAppLine(context,app,wide,actionsWidth=250.dp) {
+                                    Action("Prepare and launch",Modifier.weight(1f),enabled = !busy) { start(CleanupAction.RAM, app.packageName) }
                                 }
                             }
                         }
                         "Applications" -> {
                             item {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Action(if (protectedOnly) "Protected only" else "All apps", selected = protectedOnly) { protectedOnly = !protectedOnly }
-                                    Action("Refresh") { scope.launch { appList = manager.apps(true) } }
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    Action(if (protectedOnly) "Protected only" else "All apps",Modifier.width(if(wide) 180.dp else 150.dp),selected = protectedOnly) { protectedOnly = !protectedOnly }
+                                    Action("Refresh",Modifier.width(if(wide) 140.dp else 110.dp)) { scope.launch { appList = manager.apps(true) } }
                                 }
                                 if (appList == null) Detail("Loading visible applications…")
                             }
                             items(appList.orEmpty().filter { !protectedOnly || it.protected }, key = { it.packageName }) { app ->
-                                Section(app.label, Modifier.fillMaxWidth()) {
-                                    Detail(app.packageName + if (app.system) " • System" else "")
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ConsoleAppLine(context,app,wide) {
                                         Action("Launch", Modifier.weight(1f)) { if (!manager.launch(app.packageName)) status = "App could not be opened" }
                                         Action(if (app.protected) "Unprotect" else "Protect", Modifier.weight(1f), !busy) {
                                             manager.setProtected(app.packageName, !app.protected)
                                             scope.launch { appList = manager.apps() }
                                         }
                                         Action("Settings", Modifier.weight(1f)) { runCatching { manager.openSettings(app.packageName) } }
-                                    }
                                 }
                             }
                         }
@@ -218,33 +216,36 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                             item {
                                 Section("Hardware and storage", Modifier.fillMaxWidth()) {
                                     Detail(profile)
-                                    device?.let { Detail("Android ${it.android} • SDK ${it.sdk} • ${it.abi}"); Detail("Widevine ${it.widevine} • ${it.thermal} • ${it.rootMode}") }
-                                    storage?.let { Detail("${bytes(it.freeBytes)} free of ${bytes(it.totalBytes)} • ShadowFox cache ${bytes(it.appCacheBytes)}") }
-                                    Action("Clear cache", enabled = !busy) { start(CleanupAction.CACHE) }
+                                    device?.let { ConsoleFacts(listOf("Android" to "${it.android} / SDK ${it.sdk}","Architecture" to it.abi,
+                                        "Widevine" to it.widevine,"Thermal" to it.thermal,"Access" to it.rootMode),wide) }
+                                    storage?.let { ConsoleFacts(listOf("Storage available" to "${bytes(it.freeBytes)} / ${bytes(it.totalBytes)}",
+                                        "ShadowFox cache" to bytes(it.appCacheBytes)),wide) }
+                                    Action("Clear cache",Modifier.widthIn(max=260.dp),enabled = !busy) { start(CleanupAction.CACHE) }
                                 }
                             }
                             item {
                                 Section("Optimizer diagnostics", Modifier.fillMaxWidth()) {
                                     if (diagnostics.isEmpty()) Detail("No optimizer run recorded yet.")
-                                    diagnostics.takeLast(8).forEach { Detail(it) }
+                                    diagnostics.takeLast(8).forEach { ConsoleLogLine(it) }
                                 }
                             }
                         }
                         "Settings" -> {
                             item {
-                                Section("Beta channel and maintenance", Modifier.fillMaxWidth()) {
-                                    Detail("Isolated test build. Production updates are disabled; install newer beta artifacts manually.")
-                                    Action(if (maintenance) "Daily own-cache maintenance: on" else "Daily own-cache maintenance: off") {
+                                Section("Maintenance and support", Modifier.fillMaxWidth()) {
+                                    Detail("Beta updates are available in Platinum Setup. Your stable Cleaner remains separate.")
+                                    ConsoleAction("Daily cache maintenance",Modifier.widthIn(max=440.dp),
+                                        subtitle=if(maintenance) "On / clears ShadowFox's own cache" else "Off / clears ShadowFox's own cache",selected=maintenance) {
                                         maintenance = !maintenance; manager.scheduleMaintenance(maintenance)
                                     }
-                                    Action("Health alerts and support") { showTools = true }
+                                    Action("Health alerts and support",Modifier.widthIn(max=440.dp)) { showTools = true }
                                     Detail("ShadowFox TV • shadowfoxtv.ca")
                                 }
                             }
                             item {
                                 Section("Maintenance history", Modifier.fillMaxWidth()) {
                                     if (history.isEmpty()) Detail("No history yet.")
-                                    history.take(12).forEach { Detail(it) }
+                                    history.take(12).forEach { ConsoleLogLine(it) }
                                 }
                             }
                         }

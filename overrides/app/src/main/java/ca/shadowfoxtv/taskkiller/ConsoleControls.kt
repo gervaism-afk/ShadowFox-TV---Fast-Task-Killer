@@ -39,7 +39,7 @@ private fun Modifier.consolePlate(primary: Boolean): Modifier = drawWithContent 
 }
 
 /** TV focus is an edge treatment, independent of the selected navigation item. */
-private fun Modifier.consoleFocus(focused: Boolean, selected: Boolean = false, nav: Boolean = false): Modifier = drawWithContent {
+internal fun Modifier.consoleFocus(focused: Boolean, selected: Boolean = false, nav: Boolean = false): Modifier = drawWithContent {
     drawContent()
     val stroke = 1.5.dp.toPx()
     if (nav && selected) {
