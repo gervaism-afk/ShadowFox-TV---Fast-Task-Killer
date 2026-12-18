@@ -115,7 +115,8 @@ class UltimateManager(private val context: Context) {
         val running = runCatching {
             am.runningAppProcesses?.count { it.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE } ?: 0
         }.getOrDefault(0)
-        val storage = storageReport()
+        val stat = StatFs(Environment.getDataDirectory().absolutePath)
+        val storage = StorageReport(stat.totalBytes, stat.availableBytes, stat.totalBytes - stat.availableBytes, 0L)
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val active = cm.activeNetwork
         val networkConnected = active != null && cm.getNetworkCapabilities(active)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
@@ -139,10 +140,12 @@ class UltimateManager(private val context: Context) {
         )
     }
 
-    suspend fun smartOptimize(): ProCleanupResult {
-        val result = ShadowFoxProEngine(app).optimize()
-        appendHistory("SMART OPTIMIZE | ${result.summary}")
-        return result
+    suspend fun smartOptimize(): ProCleanupResult = runOptimization(CleanupAction.SMART)
+
+    suspend fun runOptimization(action: CleanupAction): ProCleanupResult = withContext(Dispatchers.IO) {
+        val result = ShadowFoxProEngine(app).perform(action)
+        appendHistory("$action | ${result.summary}")
+        result
     }
 
     fun optimizerDiagnostics(): List<String> = ShadowFoxProEngine(app).readRecentDiagnostics(20)
@@ -152,7 +155,7 @@ class UltimateManager(private val context: Context) {
             add(app.packageName)
             if (!targetPackage.isNullOrBlank()) add(targetPackage)
         }
-        val cleanup = ShadowFoxProEngine(app).perform(CleanupAction.SMART, protected)
+        val cleanup = ShadowFoxProEngine(app).perform(CleanupAction.RAM, protected)
         val result = cleanup.copy(summary = "STREAMING MODE • ${cleanup.summary}")
         val finalResult = if (!targetPackage.isNullOrBlank() && !launch(targetPackage)) {
             result.copy(summary = result.summary + " • player could not be opened")
@@ -398,9 +401,10 @@ class MaintenanceReceiver : BroadcastReceiver() {
         Thread {
             runCatching {
                 val manager = UltimateManager(context)
-                if (manager.maintenanceEnabled()) kotlinx.coroutines.runBlocking { manager.smartOptimize() }
+                if (manager.maintenanceEnabled()) manager.clearOwnCache()
             }
             pending.finish()
         }.start()
     }
 }
+

@@ -99,7 +99,7 @@ class UltimateCenterActivity : ComponentActivity() {
                     LocalDensity provides textDensity,
                     LocalTextStyle provides if (television) textStyle.copy(lineHeight = TextUnit.Unspecified) else textStyle
                 ) {
-                    UltimateCenter(UltimateManager(applicationContext), intent.getStringExtra("shadowfox_tab"), onClose = { finish() })
+                    PerformanceCenter(applicationContext, when (intent.getStringExtra("shadowfox_tab")) { "APPS" -> "Applications"; "NETWORK" -> "Streaming"; "SYSTEM" -> "Device Center"; else -> "Optimize" })
                 }
             }
         }
@@ -839,3 +839,4 @@ private fun formatUiBytes(bytes: Long): String {
     val mb = bytes / (1024.0 * 1024.0)
     return if (mb >= 1024) String.format(Locale.US, "%.2f GB", mb / 1024.0) else String.format(Locale.US, "%.0f MB", mb)
 }
+

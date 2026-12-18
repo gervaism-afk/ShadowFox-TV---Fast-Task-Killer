@@ -11,7 +11,7 @@ public class ShadowFoxApp extends Application implements Application.ActivityLif
         StartupDiagnostics.INSTANCE.installExceptionHandler(this);
         registerActivityLifecycleCallbacks(this);
         // Scheduling only: no network or root work is performed on app startup.
-        UpdateScheduler.schedule(this);
+        // Beta uses manual artifact distribution only.
         HealthAlerts.INSTANCE.schedule(this);
     }
     @Override public void onActivityCreated(Activity a, Bundle b) { StartupDiagnostics.INSTANCE.stage(this, "Activity created"); }
@@ -22,3 +22,4 @@ public class ShadowFoxApp extends Application implements Application.ActivityLif
     @Override public void onActivitySaveInstanceState(Activity a, Bundle b) { StartupDiagnostics.INSTANCE.stage(this, "Activity state saved"); }
     @Override public void onActivityDestroyed(Activity a) { StartupDiagnostics.INSTANCE.stage(this, "Activity destroyed"); }
 }
+

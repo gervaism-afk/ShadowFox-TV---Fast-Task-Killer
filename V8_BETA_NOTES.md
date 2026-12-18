@@ -1,0 +1,17 @@
+# ShadowFox Ultra Cleaner 8.0 beta 1
+
+Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
+
+## Changes
+- Shared responsive Compose performance center for TV, tablet and mobile with six sections, remote focus outline, official logo, no background IP weather lookups, and lightweight memory/storage/network telemetry.
+- Shared serialized optimization entry point with shorter root discovery; Google TV Streamer bypasses root detection; faster ps-first root process discovery; Android 14+ standard mode does not falsely report app stops.
+- Cache and RAM outcomes are observed, not guaranteed. Root app stopping remains force-stop, not app uninstallation; protected apps, launchers, VPN services, and ShadowFox packages are excluded.
+- Explicit streaming preparation protects selected player and avoids cache clearing. Daily opt-in maintenance clears only this app's cache.
+- Beta and production packages can coexist; separate preferences, app protection settings and history.
+
+## Physical device acceptance checks (not executed by CI)
+- Google TV Streamer: startup with no root prompt; boost/scan/optimizer; D-pad every tab and back navigation.
+- Tanix: measure elapsed seconds for cold and warm optimizations, confirm no frozen focus at 720p and 1080p.
+- Rooted tablet and phone: root permission prompt, accept/deny; protect an application then verify it is not force-stopped.
+- Non-root Fire TV and Android phone/tablet: confirm honest process visibility and background cleanup limitations; test settings and player launch.
+- Check both stable and beta installed simultaneously and that stable production update flow is unaffected.

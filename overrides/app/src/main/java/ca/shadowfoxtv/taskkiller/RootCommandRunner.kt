@@ -30,13 +30,13 @@ internal class RootCommandRunner(
     }
 
     private fun discover(): Boolean {
-        val deadline = nanoTime() + 5_000_000_000L
+        val deadline = nanoTime() + 2_000_000_000L
         for (path in candidates) {
             for (mode in 0..3) {
                 val remainingMillis = (deadline - nanoTime()) / 1_000_000
                 if (remainingMillis <= 0) return false
                 val candidate = Shell(path, mode)
-                val result = run(candidate.args("id"), candidate.input("id"), minOf(1000, remainingMillis))
+                val result = run(candidate.args("id"), candidate.input("id"), minOf(650, remainingMillis))
                 if (result.success && Regex("\\buid=0\\b").containsMatchIn(result.output)) {
                     shell = candidate
                     return true
@@ -46,3 +46,4 @@ internal class RootCommandRunner(
         return false
     }
 }
+

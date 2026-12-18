@@ -112,9 +112,7 @@ class MainActivity : ComponentActivity() {
         })
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(background = BG, surface = PANEL)) {
-                ShadowFoxUpdateGate(applicationContext) {
-                    AdaptiveDashboard(applicationContext)
-                }
+                PerformanceCenter(applicationContext)
             }
         }
     }
@@ -928,3 +926,4 @@ private suspend fun measureLatencyMs(): Int = withContext(Dispatchers.IO) {
         ((System.nanoTime() - started) / 1_000_000L).toInt().coerceAtLeast(1)
     }.getOrDefault(0)
 }
+

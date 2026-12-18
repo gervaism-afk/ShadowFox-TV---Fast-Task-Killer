@@ -12,11 +12,11 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId "ca.shadowfoxtv.taskkiller"
+        applicationId "ca.shadowfoxtv.taskkiller.beta"
         minSdk 23
         targetSdk 35
-        versionCode 196
-        versionName "7.2.8"
+        versionCode 80001
+        versionName "8.0.0-beta.1"
     }
 
     buildFeatures { compose true; buildConfig true }
@@ -60,3 +60,4 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
     debugImplementation 'androidx.compose.ui:ui-tooling'
 }
+

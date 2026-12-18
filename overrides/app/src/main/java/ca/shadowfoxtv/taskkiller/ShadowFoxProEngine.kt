@@ -55,8 +55,8 @@ class ShadowFoxProEngine(private val context: Context) {
                 val started = System.nanoTime()
                 resetDiagnostic()
                 val beforeRam = availableMemoryBytes()
+                val deadline = started + action.budgetMillis * 1_000_000
                 val root = rootAvailable()
-                val deadline = System.nanoTime() + action.budgetMillis * 1_000_000
                 val protected = protectedPackages() + additionalProtected
                 currentCoroutineContext().ensureActive()
                 val listedApps = if (root) rootThirdPartyPackages(protected, deadline) else nonRootCandidates(protected)
@@ -64,6 +64,7 @@ class ShadowFoxProEngine(private val context: Context) {
                 val beforeProcesses = if (root && action != CleanupAction.CACHE) rootProcessSnapshot(deadline) else null
                 val runningCandidates = if (root) allEligible.filter { beforeProcesses?.isRunning(it) == true } else allEligible
                 appendDiagnostic("START action=$action root=$root eligible=${allEligible.size} running=${runningCandidates.size} discoveryMs=${(System.nanoTime() - started) / 1_000_000}")
+                var attempted = 0
                 var verifiedStopped = 0
                 var cacheFreed = 0L
                 var verified = beforeProcesses != null
@@ -74,16 +75,18 @@ class ShadowFoxProEngine(private val context: Context) {
                         val stopCommand = runningCandidates.joinToString("; ") { pkg ->
                             "am force-stop --user 0 ${shellQuote(pkg)}"
                         }
+                        if (System.nanoTime() < deadline) attempted = runningCandidates.size
                         val stop = runRoot(stopCommand, deadline, 3500)
                         appendDiagnostic("STOP_BATCH count=${runningCandidates.size} command=${if (stop.success) "ok" else "partial/failed"} output=${cleanOutput(stop.output)}")
                         currentCoroutineContext().ensureActive()
                         val afterProcesses = rootProcessSnapshot(deadline)
                         verified = afterProcesses != null
-                        verifiedStopped = runningCandidates.count { afterProcesses?.isRunning(it) == false }
-                    } else {
+                        verifiedStopped = if (attempted > 0) runningCandidates.count { afterProcesses?.isRunning(it) == false } else 0
+                    } else if (android.os.Build.VERSION.SDK_INT < 34) {
                         for (pkg in runningCandidates) {
                             currentCoroutineContext().ensureActive()
                             if (System.nanoTime() >= deadline) break
+                            attempted++
                             runCatching { activityManager.killBackgroundProcesses(pkg) }
                         }
                     }
@@ -103,9 +106,9 @@ class ShadowFoxProEngine(private val context: Context) {
                 } else if (action == CleanupAction.CACHE) {
                     "CACHE CLEANER • ${formatBytes(storageFreed)} reclaimed • ${if (root) "ROOT" else "SHADOWFOX CACHE"}"
                 } else if (root) {
-                    "ROOT ✓ • $verifiedStopped/${runningCandidates.size} running apps stopped • +${formatBytes(ramFreed)} RAM • ${formatBytes(storageFreed)} cache"
+                    "ROOT MODE • $verifiedStopped/${runningCandidates.size} running apps stopped • +${formatBytes(ramFreed)} RAM • ${formatBytes(storageFreed)} cache"
                 } else {
-                    "STANDARD MODE • background clean requested • +${formatBytes(ramFreed)} measured RAM"
+                    if (android.os.Build.VERSION.SDK_INT >= 34) "STANDARD MODE • Android restricts third-party app stopping • RAM change +${formatBytes(ramFreed)}" else "STANDARD MODE • $attempted background requests (unverified) • RAM change +${formatBytes(ramFreed)}"
                 }
                 val verificationMissing = root && action != CleanupAction.CACHE && !verified
                 val finalSummary = summary +
@@ -120,7 +123,7 @@ class ShadowFoxProEngine(private val context: Context) {
                     ramFreedBytes = ramFreed,
                     storageFreedBytes = storageFreed,
                     rootUsed = root,
-                    attemptedApps = if (action.stopsApps) runningCandidates.size else 0,
+                    attemptedApps = attempted,
                     verifiedStopped = verifiedStopped,
                     cacheFreedBytes = storageFreed,
                     summary = finalSummary,
@@ -144,7 +147,7 @@ class ShadowFoxProEngine(private val context: Context) {
         )
         if (System.nanoTime() >= deadline) return CacheCleanup(0, false)
         if (paths.isEmpty()) return CacheCleanup(0, true)
-        val before = freeStorageBytes()
+        val before = if (root) freeStorageBytes() else ownCacheBytes()
         // A single rm process handles all eligible cache contents, preserving cache directories.
         val command = "exec rm -rf " + paths.joinToString(" ") { path ->
             val quoted = shellQuote(path)
@@ -155,7 +158,8 @@ class ShadowFoxProEngine(private val context: Context) {
             RootProcess.runMillis(listOf("sh", "-c", command), null, timeout).let { RootShell.Result(it.success, it.output) }
         }
         appendDiagnostic("CACHE command=${if (result.success) "ok" else "partial/failed"} output=${cleanOutput(result.output)}")
-        return CacheCleanup((freeStorageBytes() - before).coerceAtLeast(0L), result.success)
+        val freed = if (root) freeStorageBytes() - before else before - ownCacheBytes()
+        return CacheCleanup(freed.coerceAtLeast(0L), result.success)
     }
 
     fun diagnosticsSummary(): String {
@@ -207,7 +211,7 @@ class ShadowFoxProEngine(private val context: Context) {
             .filter { it.startsWith("package:") }
             .map { it.removePrefix("package:") }
             .filter { it.isNotBlank() && it != appContext.packageName && it !in protected }
-            .filterNot { it.contains("launcher", ignoreCase = true) }
+            .filterNot { it.contains("launcher", ignoreCase = true) || it.contains("shadowfox", ignoreCase = true) }
             .distinct()
             .sorted()
             .toList()
@@ -215,11 +219,10 @@ class ShadowFoxProEngine(private val context: Context) {
 
     private fun rootProcessSnapshot(deadline: Long = System.nanoTime() + 2_000_000_000L): RootProcessSnapshot? {
         // The registry also works on TV firmware that isolates /proc from app-spawned root.
-        val activity = runRoot("dumpsys activity processes", deadline, 1500)
-        if (activity.success) RootProcessSnapshot.fromActivity(activity.output)?.let { return it }
-        // One wide ps process replaces a separate cat process for every /proc entry.
         val processes = runRoot("ps -A -w -o NAME", deadline, 1000)
-        return if (processes.success) RootProcessSnapshot.fromPs(processes.output) else null
+        if (processes.success) RootProcessSnapshot.fromPs(processes.output)?.let { return it }
+        val activity = runRoot("dumpsys activity processes", deadline, 1500)
+        return if (activity.success) RootProcessSnapshot.fromActivity(activity.output) else null
     }
 
     private fun nonRootCandidates(protected: Set<String>): List<String> =
@@ -227,12 +230,13 @@ class ShadowFoxProEngine(private val context: Context) {
             .flatMap { it.pkgList?.toList().orEmpty() }
             .distinct()
             .filter { it != appContext.packageName && it !in protected }
-            .filterNot { it.contains("launcher", ignoreCase = true) }
+            .filterNot { it.contains("launcher", ignoreCase = true) || it.contains("shadowfox", ignoreCase = true) }
             .filterNot(::isSystemPackage)
 
     private fun protectedPackages(): Set<String> {
         val set = mutableSetOf(
             appContext.packageName,
+            "ca.shadowfoxtv.taskkiller",
             "com.shadowfoxtv",
             "android",
             "com.android.systemui",
@@ -255,6 +259,13 @@ class ShadowFoxProEngine(private val context: Context) {
                 .mapNotNullTo(set) { it.activityInfo?.packageName }
         }
 
+        runCatching {
+            packageManager.queryIntentServices(Intent("android.net.VpnService"), 0)
+                .mapNotNullTo(set) { it.serviceInfo?.packageName }
+            activityManager.runningAppProcesses.orEmpty()
+                .filter { it.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE }
+                .flatMapTo(set) { it.pkgList?.toList().orEmpty() }
+        }
         val prefs = appContext.getSharedPreferences("shadowfox_pro_engine", Context.MODE_PRIVATE)
         set.addAll(prefs.getStringSet("protected_packages", emptySet()) ?: emptySet())
         // Ultimate Center's protected-app selections also apply to Smart Optimize.
@@ -264,8 +275,7 @@ class ShadowFoxProEngine(private val context: Context) {
     }
 
     private fun cachePaths(pkg: String): List<String> = listOf(
-        "/data/user/0/$pkg/cache",
-        "/data/user/0/$pkg/code_cache"
+        "/data/user/0/$pkg/cache"
     )
 
     private fun isSystemPackage(packageName: String): Boolean = runCatching {
@@ -279,6 +289,9 @@ class ShadowFoxProEngine(private val context: Context) {
         activityManager.getMemoryInfo(info)
         return info.availMem
     }
+
+    private fun ownCacheBytes(): Long = listOfNotNull(appContext.cacheDir, appContext.externalCacheDir)
+        .sumOf { dir -> dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
 
     private fun freeStorageBytes(): Long = runCatching {
         StatFs(Environment.getDataDirectory().absolutePath).availableBytes
@@ -313,3 +326,4 @@ class ShadowFoxProEngine(private val context: Context) {
 
     private data class RootExec(val success: Boolean, val output: String)
 }
+

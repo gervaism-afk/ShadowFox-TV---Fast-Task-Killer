@@ -7,6 +7,6 @@ import android.content.Intent;
 public class UpdateBootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
-        UpdateScheduler.schedule(context);
+        // Beta does not subscribe to the production updater.
     }
 }
