@@ -37,7 +37,8 @@ data class UltimateSnapshot(
     val freeStorage: Long,
     val runningApps: Int,
     val temperatureStatus: String,
-    val network: String
+    val network: String,
+    val totalStorage: Long = 0
 )
 
 data class ManagedApp(
@@ -134,7 +135,8 @@ class UltimateManager(private val context: Context) {
             freeStorage = storage.freeBytes,
             runningApps = running,
             temperatureStatus = thermalStatus(),
-            network = networkLabel
+            network = networkLabel,
+            totalStorage = storage.totalBytes
         )
     }
 

@@ -31,8 +31,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private val Night = Color(0xFF07121D)
-private val Panel = Color(0xFF102536)
+private val Night = Color(0xFF080F17)
+private val Panel = Color(0xFF12212D)
 private val Cyan = Color(0xFF43DFF5)
 private val Amber = Color(0xFFFF9B42)
 private val Muted = Color(0xFFB6C9D8)
@@ -150,7 +150,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                 Image(painterResource(R.drawable.shadowfox_logo), "ShadowFox", Modifier.size(52.dp))
                 Column(Modifier.weight(1f)) {
                     Text("SHADOWFOX ULTRA CLEANER", color = Ink, fontWeight = FontWeight.Black, fontSize = if (wide) 23.sp else 16.sp)
-                    Text("Performance Center  •  ${BuildConfig.VERSION_NAME}", color = Cyan, fontSize = 12.sp)
+                    Text("PERFORMANCE IN FOCUS  •  ${BuildConfig.VERSION_NAME}", color = Cyan, fontSize = 11.sp, letterSpacing = 1.sp)
                 }
                 if (wide) Text(snapshot?.mode ?: "Checking capabilities", color = Amber, fontSize = 12.sp)
             }
@@ -176,19 +176,18 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                     when (tab) {
                         "Dashboard", "Optimize" -> {
                             item {
-                                Section("Device overview", Modifier.fillMaxWidth()) {
-                                    Detail(profile)
-                                    val snap = snapshot
-                                    if (snap != null) {
-                                        Text("${snap.ramUsedPercent}% memory in use", color = Ink, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                                        LinearProgressIndicator(progress = { snap.ramUsedPercent.coerceIn(0,100) / 100f }, modifier = Modifier.fillMaxWidth(), color = Cyan)
-                                        Detail("${bytes(snap.freeRam)} available RAM • ${bytes(snap.freeStorage)} storage free")
-                                        Detail("${snap.network} • Thermal: ${snap.temperatureStatus} • ${snap.mode}")
-                                    } else Detail("Reading device telemetry…")
-                                }
+                                DashboardDials(snapshot, profile, wide)
                             }
                             item {
-                                Section("Optimization", Modifier.fillMaxWidth()) {
+                                Section("Quick actions", Modifier.fillMaxWidth()) {
+                                    if (wide) {
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Action("Smart optimize", Modifier.weight(1.15f), !busy, selected = true) { start(CleanupAction.SMART) }
+                                            Action("RAM booster", Modifier.weight(1f), !busy) { start(CleanupAction.RAM) }
+                                            Action("System scan", Modifier.weight(1f), !busy) { start(CleanupAction.SCAN) }
+                                            Action("Cache clean", Modifier.weight(1f), !busy) { start(CleanupAction.CACHE) }
+                                        }
+                                    } else {
                                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Action("RAM booster", Modifier.weight(1f), !busy) { start(CleanupAction.RAM) }
                                         Action("Smart optimize", Modifier.weight(1f), !busy) { start(CleanupAction.SMART) }
@@ -197,7 +196,8 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                         Action("System scan", Modifier.weight(1f), !busy) { start(CleanupAction.SCAN) }
                                         Action("Cache clean", Modifier.weight(1f), !busy) { start(CleanupAction.CACHE) }
                                     }
-                                    Detail("Smart Optimize combines memory and cache cleanup. Android 14+ restricts non-root third-party app stopping. RAM changes reflect system observations, not guaranteed savings.")
+                                    }
+                                    Text("Memory + cache cleanup • Android controls which apps can be stopped", color = Muted, fontSize = 10.sp)
                                 }
                             }
                         }
