@@ -83,8 +83,7 @@ class UltimateManager(private val context: Context) {
     private val pm = app.packageManager
     private val prefs = app.getSharedPreferences("shadowfox_v6", Context.MODE_PRIVATE)
     @Volatile private var cachedCapabilities: DeviceCapabilities? = null
-    @Volatile private var cachedApps: List<ManagedApp>? = null
-    @Volatile private var cachedLaunchableApps: List<Pair<String, String>>? = null
+    @Volatile private var cachedLaunchableApps: List<ManagedApp>? = null
 
     fun capabilities(): DeviceCapabilities = cachedCapabilities ?: processCapabilities ?: DeviceCapabilityDetector.detect(app).also { detected ->
         cachedCapabilities = detected
@@ -100,7 +99,6 @@ class UltimateManager(private val context: Context) {
         val next = protectedPackages().toMutableSet()
         if (value) next += pkg else next -= pkg
         prefs.edit().putStringSet("protected", next).apply()
-        cachedApps = null
     }
 
     suspend fun snapshot(): UltimateSnapshot = withContext(Dispatchers.IO) {
@@ -165,7 +163,6 @@ class UltimateManager(private val context: Context) {
     }
 
     suspend fun apps(forceRefresh: Boolean = false): List<ManagedApp> = withContext(Dispatchers.IO) {
-        if (!forceRefresh) cachedApps?.let { return@withContext it }
         val protected = protectedPackages()
         val running = am.runningAppProcesses
             ?.asSequence()
@@ -176,7 +173,7 @@ class UltimateManager(private val context: Context) {
 
         // Build the launchable-app metadata once. Opening APPS after the first load only
         // recomputes cheap running/protected state instead of querying and relabelling packages.
-        val launchable: List<Pair<String, String>> = (if (!forceRefresh) cachedLaunchableApps else null) ?: run {
+        val launchable: List<ManagedApp> = (if (!forceRefresh) cachedLaunchableApps else null) ?: run {
             val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val leanbackIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
             (pm.queryIntentActivities(launcherIntent, 0) + pm.queryIntentActivities(leanbackIntent, 0))
@@ -184,25 +181,17 @@ class UltimateManager(private val context: Context) {
                 .mapNotNull { ri ->
                     val ai = ri.activityInfo?.applicationInfo ?: return@mapNotNull null
                     val pkg = ai.packageName
-                    pkg to runCatching { pm.getApplicationLabel(ai).toString() }.getOrDefault(pkg)
+                    ManagedApp(pkg, runCatching { pm.getApplicationLabel(ai).toString() }.getOrDefault(pkg),
+                        false, false, (ai.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0)
                 }
-                .distinctBy { it.first }
-                .sortedBy { it.second.lowercase(Locale.getDefault()) }
+                .distinctBy { it.packageName }
+                .sortedBy { it.label.lowercase(Locale.getDefault()) }
                 .toList()
                 .also { cachedLaunchableApps = it }
         }
-        val result = launchable.map { (pkg, label) ->
-            val ai = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull()
-            ManagedApp(
-                packageName = pkg,
-                label = label,
-                running = pkg in running,
-                protected = pkg in protected,
-                system = ai?.let { (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 } ?: false
-            )
+        launchable.map { entry ->
+            entry.copy(running = entry.packageName in running, protected = entry.packageName in protected)
         }
-        cachedApps = result
-        result
     }
 
     fun launch(pkg: String): Boolean = runCatching {

@@ -99,7 +99,7 @@ class UltimateCenterActivity : ComponentActivity() {
                     LocalDensity provides textDensity,
                     LocalTextStyle provides if (television) textStyle.copy(lineHeight = TextUnit.Unspecified) else textStyle
                 ) {
-                    PerformanceCenter(applicationContext, when (intent.getStringExtra("shadowfox_tab")) { "APPS" -> "Applications"; "NETWORK" -> "Streaming"; "SYSTEM" -> "Device Center"; else -> "Optimize" })
+                    PerformanceCenter(this@UltimateCenterActivity, when (intent.getStringExtra("shadowfox_tab")) { "APPS" -> "Applications"; "NETWORK" -> "Streaming"; "SYSTEM" -> "Device Center"; else -> "Optimize" })
                 }
             }
         }

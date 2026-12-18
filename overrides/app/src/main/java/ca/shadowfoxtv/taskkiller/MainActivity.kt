@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
         })
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(background = BG, surface = PANEL)) {
-                PerformanceCenter(applicationContext)
+                PerformanceCenter(this@MainActivity)
             }
         }
     }

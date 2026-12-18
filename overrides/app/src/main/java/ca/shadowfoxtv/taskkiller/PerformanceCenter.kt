@@ -3,6 +3,9 @@ package ca.shadowfoxtv.taskkiller
 import android.content.Context
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -71,9 +74,10 @@ private fun Section(title: String, modifier: Modifier = Modifier, body: @Composa
 private fun Detail(value: String) { Text(value, color = Muted, fontSize = 13.sp) }
 
 @Composable
-internal fun PerformanceCenter(context: Context, initialTab: String = "Dashboard") {
+internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = "Dashboard") {
     val manager = remember { UltimateManager(context.applicationContext) }
     val scope = rememberCoroutineScope()
+    val lifecycle = context.lifecycle
     var tab by rememberSaveable { mutableStateOf(initialTab.takeIf { it in Tabs } ?: "Dashboard") }
     var snapshot by remember { mutableStateOf<UltimateSnapshot?>(null) }
     var result by remember { mutableStateOf<ProCleanupResult?>(null) }
@@ -105,19 +109,26 @@ internal fun PerformanceCenter(context: Context, initialTab: String = "Dashboard
             val started = android.os.SystemClock.elapsedRealtime()
             try {
                 result = if (player == null) manager.runOptimization(action) else manager.streamingOptimize(player)
-                status = "${(android.os.SystemClock.elapsedRealtime() - started) / 1000.0}s • completed"
+                status = "Finished in ${(android.os.SystemClock.elapsedRealtime() - started) / 1000.0}s"
                 snapshot = manager.snapshot()
+                if (tab == "Device Center") storage = withContext(Dispatchers.IO) { manager.storageReport() }
+                if (tab == "Applications") appList = manager.apps()
                 refreshHistory()
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { status = "Could not finish. Please retry." }
             finally { busy = false }
         }
     }
-    LaunchedEffect(Unit) {
-        snapshot = manager.snapshot()
-        refreshHistory()
-        launch { withContext(Dispatchers.IO) { manager.capabilities() }; snapshot = manager.snapshot() }
-        while (true) { delay(8000); snapshot = manager.snapshot() }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            snapshot = manager.snapshot()
+            refreshHistory()
+            launch { withContext(Dispatchers.IO) { manager.capabilities() }; snapshot = manager.snapshot() }
+            while (true) {
+                delay(15000)
+                if (!busy) snapshot = manager.snapshot()
+            }
+        }
     }
     LaunchedEffect(tab) {
         when (tab) {
@@ -132,9 +143,9 @@ internal fun PerformanceCenter(context: Context, initialTab: String = "Dashboard
     }
     BackHandler(tab != "Dashboard") { tab = "Dashboard" }
     if (showTools) UserToolsDialog(manager) { showTools = false }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Night).padding(horizontal = 16.dp, vertical = 12.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Night).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 720.dp
-        Column(Modifier.fillMaxSize().widthIn(max = 1200.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.widthIn(max = 1200.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Image(painterResource(R.drawable.shadowfox_logo), "ShadowFox", Modifier.size(52.dp))
                 Column(Modifier.weight(1f)) {

@@ -101,7 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p beta
-          APK=beta/ShadowFox-Ultra-Cleaner-8.0.0-beta.1.apk
+          APK="beta/ShadowFox-Ultra-Cleaner-${APP_VERSION}.apk"
           cp extracted/app/build/outputs/apk/release/app-release.apk "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee beta/signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee beta/package.txt
@@ -110,7 +110,7 @@ jobs:
       - name: Upload verified beta only
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowFox-Ultra-Cleaner-8.0.0-beta.1
+          name: ShadowFox-Ultra-Cleaner-${{ env.APP_VERSION }}
           path: beta/
           if-no-files-found: error
           retention-days: 30

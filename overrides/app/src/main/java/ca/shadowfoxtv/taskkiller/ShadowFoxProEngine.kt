@@ -57,9 +57,21 @@ class ShadowFoxProEngine(private val context: Context) {
                 val beforeRam = availableMemoryBytes()
                 val deadline = started + action.budgetMillis * 1_000_000
                 val root = rootAvailable()
-                val protected = protectedPackages() + additionalProtected
+                // Modern Android does not permit third-party process stopping without root.
+                // Avoid package discovery and the artificial settle delay for these no-op actions.
+                if (CleanupPolicy.restrictedRamAction(action, root, android.os.Build.VERSION.SDK_INT)) {
+                    val summary = "STANDARD MODE • Android restricts third-party app stopping"
+                    appendDiagnostic("RESULT action=RAM standardRestricted=true elapsedMs=${(System.nanoTime() - started) / 1_000_000}")
+                    return@withContext ProCleanupResult(0, 0, 0, false, 0, 0, 0, summary)
+                }
+                val needsDiscovery = CleanupPolicy.needsAppDiscovery(action, root, android.os.Build.VERSION.SDK_INT)
+                val protected = if (needsDiscovery) protectedPackages() + additionalProtected else emptySet()
                 currentCoroutineContext().ensureActive()
-                val listedApps = if (root) rootThirdPartyPackages(protected, deadline) else nonRootCandidates(protected)
+                val listedApps = when {
+                    root -> rootThirdPartyPackages(protected, deadline)
+                    !needsDiscovery -> emptyList()
+                    else -> nonRootCandidates(protected)
+                }
                 val allEligible = listedApps.orEmpty()
                 val beforeProcesses = if (root && action != CleanupAction.CACHE) rootProcessSnapshot(deadline) else null
                 val runningCandidates = if (root) allEligible.filter { beforeProcesses?.isRunning(it) == true } else allEligible
@@ -108,7 +120,7 @@ class ShadowFoxProEngine(private val context: Context) {
                 } else if (root) {
                     "ROOT MODE • $verifiedStopped/${runningCandidates.size} running apps stopped • +${formatBytes(ramFreed)} RAM • ${formatBytes(storageFreed)} cache"
                 } else {
-                    if (android.os.Build.VERSION.SDK_INT >= 34) "STANDARD MODE • Android restricts third-party app stopping • RAM change +${formatBytes(ramFreed)}" else "STANDARD MODE • $attempted background requests (unverified) • RAM change +${formatBytes(ramFreed)}"
+                    if (android.os.Build.VERSION.SDK_INT >= 34) "STANDARD MODE • Android restricts third-party app stopping • ${formatBytes(storageFreed)} own cache reclaimed" else "STANDARD MODE • $attempted background requests (unverified) • RAM change +${formatBytes(ramFreed)} • ${formatBytes(storageFreed)} own cache reclaimed"
                 }
                 val verificationMissing = root && action != CleanupAction.CACHE && !verified
                 val finalSummary = summary +

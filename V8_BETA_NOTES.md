@@ -1,8 +1,14 @@
-# ShadowFox Ultra Cleaner 8.0 beta 1
+# ShadowFox Ultra Cleaner 8.0 beta 2
 
 Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
 
-## Changes
+## Beta 2
+- Skip restricted Android 14+ RAM operations rather than scanning or pretending to stop apps; Smart Optimize still clears own cache.
+- Stop periodic dashboard telemetry while backgrounded and reduce sampling frequency to 15 seconds.
+- Reuse cached application metadata but refresh running/protected flags on each list visit; refresh visible storage after cleanup.
+- Center wide layouts and respect system display insets. Build artifacts use the Gradle version automatically.
+
+## Beta 1 changes
 - Shared responsive Compose performance center for TV, tablet and mobile with six sections, remote focus outline, official logo, no background IP weather lookups, and lightweight memory/storage/network telemetry.
 - Shared serialized optimization entry point with shorter root discovery; Google TV Streamer bypasses root detection; faster ps-first root process discovery; Android 14+ standard mode does not falsely report app stops.
 - Cache and RAM outcomes are observed, not guaranteed. Root app stopping remains force-stop, not app uninstallation; protected apps, launchers, VPN services, and ShadowFox packages are excluded.
