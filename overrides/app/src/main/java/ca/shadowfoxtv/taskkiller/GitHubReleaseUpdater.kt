@@ -48,6 +48,7 @@ object GitHubReleaseUpdater {
     @Volatile private var monitoredDownloadId = -1L
 
     fun start(context: Context, onStatus: ((String) -> Unit)? = null) {
+        if(context.packageName.endsWith(".beta"))return
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val pendingId = prefs.getLong(KEY_DOWNLOAD_ID, -1L)
@@ -70,6 +71,7 @@ object GitHubReleaseUpdater {
     }
 
     fun resumePendingInstall(context: Context) {
+        if(context.packageName.endsWith(".beta"))return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val pendingUri = prefs.getString(KEY_PENDING_INSTALL_URI, null) ?: return
         if (!canInstallPackages(context)) return

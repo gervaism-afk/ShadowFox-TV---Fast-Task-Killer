@@ -1,6 +1,12 @@
-# ShadowFox Ultra Cleaner 8.0 beta 6
+# ShadowFox Ultra Cleaner 8.0 beta 7
 
 Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
+
+## Beta 7
+- Adds a signed, isolated V8 update feed with automatic startup checks and Settings controls. APK size/hash, package/version and the original signing certificate must all match before an in-place update. Supported root installs reopen the app; other devices use Android's installer and unknown-source permission flow.
+- Replaces selection corner frames and default grey focus fills with a restrained cyan light below the focused control. Support dialog actions share the same treatment.
+- More intricate glossy instruments: 100 graduations, ten-point scale labels, machined bezel details, concentric index rings, engraved legends and a small percentage-free inset derived from the actual main reading.
+- Preserves the approved layout, flat submenus and foreground-only telemetry cadence. No additional sensor polling or fabricated measurements.
 
 ## Beta 6
 - Extends the approved console design through Streaming, Applications, Device Center, Settings, results and support: flat sections and dividers replace nested bordered cards.

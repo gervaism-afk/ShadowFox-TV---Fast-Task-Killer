@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,6 +15,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -25,7 +27,6 @@ import androidx.compose.material3.Text
 private val ControlInk = Color(0xFFF0F7FC)
 private val ControlDim = Color(0xFF93ADBE)
 private val ControlCyan = Color(0xFF00E5FF)
-private val ControlGold = Color(0xFFFFB52E)
 
 private fun Modifier.consolePlate(primary: Boolean): Modifier = drawWithContent {
     drawContent()
@@ -38,33 +39,30 @@ private fun Modifier.consolePlate(primary: Boolean): Modifier = drawWithContent 
     }
 }
 
-/** TV focus is an edge treatment, independent of the selected navigation item. */
+/** A small cyan light identifies remote focus without filling or framing the control. */
 internal fun Modifier.consoleFocus(focused: Boolean, selected: Boolean = false, nav: Boolean = false): Modifier = drawWithContent {
     drawContent()
-    val stroke = 1.5.dp.toPx()
-    if (nav && selected) {
+    if (nav && selected && !focused) {
         val w = 26.dp.toPx()
         drawLine(ControlCyan, Offset((size.width-w)/2, size.height-1.dp.toPx()),
             Offset((size.width+w)/2, size.height-1.dp.toPx()), 2.dp.toPx())
     }
     if (focused) {
-        val inset = 1.dp.toPx()
-        val length = 7.dp.toPx()
-        val left = inset; val right = size.width-inset
-        val top = inset; val bottom = size.height-inset
-        for (x in listOf(left, right)) for (y in listOf(top, bottom)) {
-            drawLine(ControlGold, Offset(x,y), Offset(x + if (x==left) length else -length,y),stroke)
-            drawLine(ControlGold, Offset(x,y), Offset(x,y + if (y==top) length else -length),stroke)
-        }
+        val width=if(nav) 54.dp.toPx() else (size.width*.30f).coerceAtMost(90.dp.toPx())
+        val start=if(nav) (size.width-width)/2 else 12.dp.toPx()
+        val from=Offset(start,size.height-2.dp.toPx());val to=Offset(start+width,size.height-2.dp.toPx())
+        drawLine(ControlCyan.copy(alpha=.10f),from,to,6.dp.toPx(),StrokeCap.Round)
+        drawLine(ControlCyan.copy(alpha=.85f),from,to,1.2.dp.toPx(),StrokeCap.Round)
     }
 }
 
 @Composable
 internal fun ConsoleTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val interaction=remember { MutableInteractionSource() }
     Row(modifier.heightIn(min=38.dp).onFocusChanged { focused=it.isFocused }
         .consoleFocus(focused,selected,nav=true)
-        .selectable(selected=selected,role=Role.Tab,onClick=onClick).padding(horizontal=6.dp,vertical=9.dp),
+        .selectable(selected=selected,interactionSource=interaction,indication=null,role=Role.Tab,onClick=onClick).padding(horizontal=6.dp,vertical=9.dp),
         horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
         InstrumentIcon(label, if(selected || focused) ControlCyan else ControlDim, Modifier.size(15.dp))
         Spacer(Modifier.width(7.dp))
@@ -77,12 +75,13 @@ internal fun ConsoleTab(label: String, selected: Boolean, modifier: Modifier, on
 internal fun ConsoleAction(label: String, modifier: Modifier = Modifier, enabled: Boolean = true,
     primary: Boolean = false, subtitle: String? = null, selected: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
+    val interaction=remember { MutableInteractionSource() }
     val shape = CutCornerShape(topEnd=10.dp,bottomStart=10.dp)
     val surface = if(primary || selected) Brush.linearGradient(listOf(Color(0xFF246276),Color(0xFF123A4D),Color(0xFF081D2B)))
         else Brush.linearGradient(listOf(Color(0x101C394B),Color(0x1010202B)))
     Row(modifier.heightIn(min=if(primary) 62.dp else 44.dp).onFocusChanged { focused=it.isFocused }
         .consoleFocus(focused).clip(shape).background(surface).consolePlate(primary).semantics { this.selected=selected }
-        .clickable(enabled=enabled,role=Role.Button,onClick=onClick).padding(horizontal=if(primary) 15.dp else 12.dp,vertical=10.dp),
+        .clickable(interactionSource=interaction,indication=null,enabled=enabled,role=Role.Button,onClick=onClick).padding(horizontal=if(primary) 15.dp else 12.dp,vertical=10.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(primary) 12.dp else 9.dp)) {
         InstrumentIcon(label, if(!enabled) ControlDim.copy(alpha=.45f) else if(primary || focused) ControlCyan else ControlDim,
             Modifier.size(if(primary) 28.dp else 22.dp))

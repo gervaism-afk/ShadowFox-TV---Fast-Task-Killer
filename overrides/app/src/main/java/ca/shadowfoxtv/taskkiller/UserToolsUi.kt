@@ -105,9 +105,9 @@ internal fun AppFilterDialog(
                 if (television) LaunchedEffect(Unit) { initialFocus.requestFocus() }
             }
         },
-        confirmButton = { TextButton(onClick = { apply() }) { Text("APPLY", color = Color(0xFF00E5FF)) } },
+        confirmButton = { ConsoleAction("Apply",Modifier.widthIn(max=150.dp)) { apply() } },
         dismissButton = {
-            TextButton(onClick = { onApply("", AppListFilter.ALL) }) { Text("CLEAR FILTERS", color = Color(0xFF00E5FF)) }
+            ConsoleAction("Clear filters",Modifier.widthIn(max=190.dp)) { onApply("", AppListFilter.ALL) }
         }
     )
 }
@@ -141,7 +141,7 @@ internal fun AppsHelpDialog(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("CLOSE", color = Color(0xFF00E5FF)) } }
+        confirmButton = { ConsoleAction("Close",Modifier.widthIn(max=150.dp),onClick=onDismiss) }
     )
 }
 
@@ -279,8 +279,8 @@ internal fun UserToolsDialog(manager: UltimateManager, onDismiss: () -> Unit) {
                 if (report == null && message.isNotBlank()) Text(message, color = Color(0xFF00E5FF), fontSize = 12.sp)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("CLOSE", color = Color(0xFF00E5FF)) } },
-        dismissButton = if (report != null) ({ TextButton(onClick = { report = null; message = "" }) { Text("BACK", color = Color(0xFF00E5FF)) } }) else null
+        confirmButton = { ConsoleAction("Close",Modifier.widthIn(max=150.dp),onClick=onDismiss) },
+        dismissButton = if (report != null) ({ ConsoleAction("Back",Modifier.widthIn(max=150.dp)) { report = null; message = "" } }) else null
     )
 }
 

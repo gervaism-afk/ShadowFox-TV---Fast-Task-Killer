@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -65,6 +66,8 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
     val manager = remember { UltimateManager(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val lifecycle = context.lifecycle
+    val updater=remember(context) { V8Updater(context) }
+    var updateHidden by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(initialTab.takeIf { it in Tabs } ?: "Dashboard") }
     var snapshot by remember { mutableStateOf<UltimateSnapshot?>(null) }
     var result by remember { mutableStateOf<ProCleanupResult?>(null) }
@@ -79,6 +82,13 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
     var maintenance by remember { mutableStateOf(manager.maintenanceEnabled()) }
     var showTools by remember { mutableStateOf(false) }
     var protectedOnly by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(updater) { updater.resumePending();updater.check() }
+    LaunchedEffect(updater.latest?.code) { updateHidden=false }
+    DisposableEffect(lifecycle,updater) {
+        val observer=LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_RESUME)updater.resumePending() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     val profile = if (isGoogleTvStreamer(Build.MANUFACTURER, Build.MODEL)) "Google TV Streamer • standard mode"
         else if ((Build.MANUFACTURER + " " + Build.MODEL + " " + Build.BRAND).contains("tanix", true)) "Tanix • lightweight profile"
         else "${Build.MANUFACTURER} ${Build.MODEL}"
@@ -144,6 +154,15 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
             Tabs.chunked(if (wide) 6 else 3).forEach { group ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     group.forEach { name -> ConsoleTab(name,selected=name==tab,modifier=Modifier.weight(1f)) { tab=name } }
+                }
+            }
+            if(updater.latest!=null && !updateHidden) {
+                Section("ShadowFox update available",Modifier.fillMaxWidth()) {
+                    Detail(updater.status)
+                    Row(Modifier.widthIn(max=370.dp).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                        ConsoleAction("Update now",Modifier.weight(1.4f),enabled=!busy && !updater.working) { updater.install(snapshot?.root==true) }
+                        ConsoleAction("Later",Modifier.weight(1f),enabled=!updater.working) { updateHidden=true }
+                    }
                 }
             }
             if (busy || result != null || status != "Ready") {
@@ -232,8 +251,18 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                         }
                         "Settings" -> {
                             item {
+                                Section("App updates",Modifier.fillMaxWidth()) {
+                                    Detail("Installed version / ${BuildConfig.VERSION_NAME}")
+                                    Detail(updater.status)
+                                    Row(Modifier.widthIn(max=if(updater.latest==null) 280.dp else 500.dp).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                        ConsoleAction("Check for updates",Modifier.weight(1.3f),enabled=!updater.working) { updateHidden=false;updater.check() }
+                                        if(updater.latest!=null) ConsoleAction("Update now",Modifier.weight(1f),enabled=!busy && !updater.working) { updater.install(snapshot?.root==true) }
+                                    }
+                                }
+                            }
+                            item {
                                 Section("Maintenance and support", Modifier.fillMaxWidth()) {
-                                    Detail("Beta updates are available in Platinum Setup. Your stable Cleaner remains separate.")
+                                    Detail("Updates are checked when ShadowFox opens. V8 uses its own update channel.")
                                     ConsoleAction("Daily cache maintenance",Modifier.widthIn(max=440.dp),
                                         subtitle=if(maintenance) "On / clears ShadowFox's own cache" else "Off / clears ShadowFox's own cache",selected=maintenance) {
                                         maintenance = !maintenance; manager.scheduleMaintenance(maintenance)

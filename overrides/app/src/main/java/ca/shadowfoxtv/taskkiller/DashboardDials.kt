@@ -72,12 +72,30 @@ private fun InstrumentDial(title: String, value: Int?, detail: String, accent: C
                     Color(0xFF162D42), Color(0xFF040C15), Color(0xFF6F8CA2), Color(0xFFE8F5FF)),
                     hub - Offset(radius, radius), hub + Offset(radius, radius))
                 drawCircle(metal, radius * 1.10f, hub)
+                // Serrated metal bezel and recessed fasteners are fixed artwork.
+                for(index in 0 until 72) {
+                    val angle=index*5f
+                    drawLine(if(index%3==0) Color(0xFFB8D3DD).copy(alpha=.65f) else Color(0xFF17303F),
+                        polar(radius*1.105f,angle),polar(radius*1.14f,angle),.7.dp.toPx())
+                }
+                for(angle in listOf(0f,90f,180f,270f)) {
+                    val bolt=polar(radius*1.085f,angle)
+                    drawCircle(Color(0xFF07121B),1.7.dp.toPx(),bolt)
+                    drawLine(Color(0xFFBCD5E0),bolt-Offset(.8.dp.toPx(),.8.dp.toPx()),bolt+Offset(.8.dp.toPx(),.8.dp.toPx()),.45.dp.toPx())
+                }
                 drawCircle(Color(0xFF020A10), radius * 1.06f, hub)
                 drawCircle(accent, radius * 1.04f, hub, style = Stroke(1.dp.toPx()))
                 drawCircle(Brush.radialGradient(listOf(lerp(jewel, accent, .35f).copy(alpha=.85f), Color(0xFF03111F)),
                     hub - Offset(radius * .28f, radius * .66f), radius * 1.7f), radius * 1.02f, hub)
                 drawCircle(accent.copy(alpha = .50f), radius * .95f, hub, style = Stroke(.7.dp.toPx()))
                 drawCircle(accent.copy(alpha=.23f), radius * .54f, hub, style = Stroke(.6.dp.toPx()))
+                for(ring in listOf(.40f,.44f,.48f)) {
+                    drawCircle(accent.copy(alpha=.13f),radius*ring,hub,style=Stroke(.35.dp.toPx()))
+                }
+                for(index in 0 until 48) {
+                    val angle=index*7.5f
+                    drawLine(accent.copy(alpha=.16f),polar(radius*.49f,angle),polar(radius*.52f,angle),.45.dp.toPx())
+                }
                 val origin = hub - Offset(radius, radius)
                 val bounds = Size(radius * 2, radius * 2)
                 drawArc(Color(0xFF1C3442), 135f, 270f, false, origin, bounds, style = Stroke(8.dp.toPx(), cap = StrokeCap.Round))
@@ -91,19 +109,51 @@ private fun InstrumentDial(title: String, value: Int?, detail: String, accent: C
                     drawArc(if (lit) light else accent.copy(alpha=.20f), 135f + segment * 5.4f, 3.6f, false, origin, bounds,
                         style = Stroke(6.dp.toPx(), cap = StrokeCap.Butt))
                 }
-                for (tick in 0..40) {
-                    val angle = 135f + tick * 6.75f
-                    val major = tick % 5 == 0
-                    drawLine(if (value != null && tick / 40f <= position) Color.White else accent.copy(alpha=.65f),
-                        polar(radius * if (major) .73f else .80f, angle), polar(radius * .87f, angle),
-                        if (major) 1.6.dp.toPx() else .8.dp.toPx(), StrokeCap.Round)
+                for (tick in 0..100) {
+                    val angle = 135f + tick * 2.7f
+                    val major = tick % 10 == 0
+                    val medium=tick%5==0
+                    drawLine(if (value != null && tick / 100f <= position) Color.White else accent.copy(alpha=.65f),
+                        polar(radius * if (major) .75f else if(medium) .81f else .87f, angle), polar(radius * .93f, angle),
+                        if (major) 1.3.dp.toPx() else if(medium) .8.dp.toPx() else .45.dp.toPx(), StrokeCap.Round)
                 }
                 scalePaint.color = android.graphics.Color.rgb(232, 249, 255)
-                scalePaint.textSize = 8.sp.toPx()
-                for (mark in listOf(0, 25, 50, 75, 100)) {
+                for (mark in 0..100 step 10) {
+                    scalePaint.textSize=(if(mark==50 || mark==0 || mark==100) 8.sp else 7.sp).toPx()
                     val point = polar(radius * if (mark == 0 || mark == 100) 1.27f else .63f, 135f + 2.7f * mark)
                     drawContext.canvas.nativeCanvas.drawText(mark.toString(), point.x,
                         point.y - (scalePaint.ascent() + scalePaint.descent()) / 2, scalePaint)
+                }
+                // This inset is the measured complement of the main reading: percentage free.
+                val inset=polar(radius*.47f,155f)
+                val subRadius=radius*.22f
+                drawCircle(metal,subRadius*1.09f,inset)
+                drawCircle(Brush.radialGradient(listOf(Color(0xFF13384A),Color(0xFF020A11)),inset,subRadius),subRadius,inset)
+                for(tick in 0..10) {
+                    val angle=Math.toRadians((135+tick*27).toDouble())
+                    val ray=Offset(cos(angle).toFloat(),sin(angle).toFloat())
+                    drawLine(accent.copy(alpha=.7f),inset+ray*subRadius*.73f,inset+ray*subRadius*.88f,.5.dp.toPx())
+                }
+                if(value!=null) {
+                    val angle=Math.toRadians((135+270*(1-position)).toDouble())
+                    drawLine(Color.White,inset,inset+Offset(cos(angle).toFloat(),sin(angle).toFloat())*subRadius*.65f,.7.dp.toPx(),StrokeCap.Round)
+                }
+                drawCircle(accent,1.2.dp.toPx(),inset)
+                scalePaint.textSize=4.5.sp.toPx()
+                scalePaint.color=android.graphics.Color.rgb(144,183,200)
+                drawContext.canvas.nativeCanvas.drawText("FREE",inset.x,inset.y-subRadius*.30f,scalePaint)
+                scalePaint.textSize=6.sp.toPx()
+                scalePaint.color=android.graphics.Color.WHITE
+                drawContext.canvas.nativeCanvas.drawText(value?.let { "${100-it.coerceIn(0,100)}%" } ?: "—",inset.x,inset.y+subRadius*.65f,scalePaint)
+                // Engraved scale legend and fine index bars add detail without inventing readings.
+                val legend=polar(radius*.43f,25f)
+                scalePaint.textSize=5.sp.toPx()
+                scalePaint.color=android.graphics.Color.rgb(196,218,230)
+                drawContext.canvas.nativeCanvas.drawText(if(title=="MEMORY") "RAM" else "DATA",legend.x,legend.y-3.dp.toPx(),scalePaint)
+                drawContext.canvas.nativeCanvas.drawText("0—100%",legend.x,legend.y+4.dp.toPx(),scalePaint)
+                for(index in 0..6) {
+                    val x=legend.x+(index-3)*2.4.dp.toPx()
+                    drawLine(accent.copy(alpha=.45f),Offset(x,legend.y+7.dp.toPx()),Offset(x,legend.y+if(index%3==0) 11.dp.toPx() else 9.dp.toPx()),.5.dp.toPx())
                 }
                 if (value != null) {
                     val angle = 135f + 270f * position
