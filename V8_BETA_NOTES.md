@@ -1,6 +1,12 @@
-# ShadowFox Ultra Cleaner 8.0 beta 2
+# ShadowFox Ultra Cleaner 8.0 beta 3
 
 Isolated package: ca.shadowfoxtv.taskkiller.beta. This branch produces a signed CI artifact only. Do not merge this branch or publish an ordinary GitHub release until beta QA is complete. Production updater checks are disabled for beta.
+
+## Beta 3
+- New graphical dashboard with round memory and storage instrument dials, segmented ticks, smooth needles and large numerical readings.
+- Storage percentage uses the device's measured total and available storage; missing readings show a dash instead of a fabricated value.
+- Cyan memory / copper storage accents, graphite instrument faces, system connectivity / thermal / access panel and a compact TV action row.
+- Retains lifecycle-aware 15-second sampling, existing cleanup behavior and the isolated beta package. No additional background telemetry or network polling.
 
 ## Beta 2
 - Skip restricted Android 14+ RAM operations rather than scanning or pretending to stop apps; Smart Optimize still clears own cache.

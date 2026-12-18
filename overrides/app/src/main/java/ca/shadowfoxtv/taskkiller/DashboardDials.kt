@@ -46,7 +46,7 @@ private fun InstrumentDial(title: String, value: Int?, detail: String, accent: C
         .semantics(mergeDescendants = true) { contentDescription = "$title: ${value?.let { "$it percent used" } ?: "Reading"}. $detail" },
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-        BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = 208.dp).aspectRatio(1.13f), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(188.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val radius = size.minDimension * .43f
                 val hub = Offset(size.width / 2, size.height * .49f)
