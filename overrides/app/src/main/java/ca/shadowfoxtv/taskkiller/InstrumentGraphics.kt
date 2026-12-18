@@ -16,27 +16,27 @@ import androidx.compose.ui.unit.dp
 
 /** Static vectors: no bitmap textures or continuous animation on low-power TV devices. */
 internal fun Modifier.instrumentBackdrop(): Modifier = drawWithCache {
-    val blue = Brush.radialGradient(listOf(Color(0xFF123D50), Color.Transparent),
-        Offset(size.width * .25f, size.height * .48f), size.width * .57f)
-    val copper = Brush.radialGradient(listOf(Color(0xFF302218), Color.Transparent),
-        Offset(size.width * .81f, size.height * .48f), size.width * .42f)
+    val base = Brush.verticalGradient(listOf(Color(0xFF0C192D),Color(0xFF060E1C)))
+    val blue = Brush.radialGradient(listOf(Color(0xFF10384D), Color.Transparent),
+        Offset(size.width * .17f, size.height * .49f), size.width * .39f)
+    val copper = Brush.radialGradient(listOf(Color(0xFF342135), Color.Transparent),
+        Offset(size.width * .53f, size.height * .49f), size.width * .33f)
+    val waves = List(19) { i ->
+        val w = size.width
+        val h = size.height
+        val y = i * h * .014f
+        Path().apply {
+            moveTo(0f,.48f*h+y)
+            cubicTo(w*.28f,h*1.09f-y*.4f,w*.72f,h*.16f+y*1.7f,w,h*.45f+y)
+        }
+    }
     onDrawBehind {
-        drawRect(blue); drawRect(copper)
-        val step = 32.dp.toPx()
-        var x = 0f
-        while (x < size.width) {
-            drawLine(Color(0xFF6BA4B9).copy(alpha = .035f), Offset(x, 0f), Offset(x, size.height), .5.dp.toPx())
-            x += step
-        }
-        var y = 0f
-        while (y < size.height) {
-            drawLine(Color(0xFF6BA4B9).copy(alpha = .035f), Offset(0f, y), Offset(size.width, y), .5.dp.toPx())
-            y += step
-        }
-        drawLine(Color(0xFF47D7EE).copy(alpha = .3f), Offset(24.dp.toPx(), 0f), Offset(size.width * .48f, 0f), 1.dp.toPx())
+        drawRect(base)
+        drawRect(blue)
+        drawRect(copper)
+        for(path in waves) drawPath(path,Color(0x0E87BFFF),style=Stroke(.6.dp.toPx()))
     }
 }
-
 @Composable
 internal fun InstrumentIcon(kind: String, tint: Color, modifier: Modifier = Modifier.size(20.dp)) {
     Canvas(modifier) {

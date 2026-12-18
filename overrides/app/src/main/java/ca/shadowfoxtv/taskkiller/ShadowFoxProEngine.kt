@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.os.Environment
-import android.os.StatFs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -81,6 +79,7 @@ class ShadowFoxProEngine(private val context: Context) {
                 var cacheFreed = 0L
                 var verified = beforeProcesses != null
                 var cacheComplete = true
+                var cacheMeasured = true
                 currentCoroutineContext().ensureActive()
                 if (action.stopsApps && runningCandidates.isNotEmpty()) {
                     if (root) {
@@ -109,18 +108,37 @@ class ShadowFoxProEngine(private val context: Context) {
                     val cache = clearCache(root, allEligible, deadline)
                     cacheFreed = cache.freedBytes
                     cacheComplete = cache.complete
+                    cacheMeasured = cache.measured
                 }
                 val afterRam = availableMemoryBytes()
                 val ramFreed = if (action.stopsApps) (afterRam - beforeRam).coerceAtLeast(0L) else 0L
                 val storageFreed = cacheFreed
+                val checked = "${allEligible.size} eligible apps checked"
+                val cacheResult = when {
+                    !cacheMeasured -> "Cache change unavailable"
+                    storageFreed > 0 -> "${formatBytes(storageFreed)} cache reclaimed"
+                    else -> "No measurable cache reduction"
+                }
                 val summary = if (action == CleanupAction.SCAN) {
-                    "SCAN COMPLETE • ${runningCandidates.size} detected eligible apps • ${if (root) "ROOT" else "STANDARD MODE"}"
+                    if (root) {
+                        val size = measureCache(allEligible.flatMap(::cachePaths), deadline)
+                        val folders = size?.let { "${formatBytes(it)} in cache folders" } ?: "Cache size unavailable"
+                        "$checked • ${runningCandidates.size} running • $folders"
+                    } else "Scan complete • Android reports ${runningCandidates.size} eligible running apps. Standard mode limits visibility."
                 } else if (action == CleanupAction.CACHE) {
-                    "CACHE CLEANER • ${formatBytes(storageFreed)} reclaimed • ${if (root) "ROOT" else "SHADOWFOX CACHE"}"
+                    if (root) "$checked • $cacheResult" else "ShadowFox only • $cacheResult"
                 } else if (root) {
-                    "ROOT MODE • $verifiedStopped/${runningCandidates.size} running apps stopped • +${formatBytes(ramFreed)} RAM • ${formatBytes(storageFreed)} cache"
+                    val stopped = when {
+                        beforeProcesses == null -> "Running apps unknown"
+                        runningCandidates.isEmpty() -> "No eligible apps running"
+                        else -> "$verifiedStopped/${runningCandidates.size} stopped"
+                    }
+                    "$checked • $stopped" + if (action.clearsCache) " • $cacheResult" else " • RAM change +${formatBytes(ramFreed)}"
                 } else {
-                    if (android.os.Build.VERSION.SDK_INT >= 34) "STANDARD MODE • Android restricts third-party app stopping • ${formatBytes(storageFreed)} own cache reclaimed" else "STANDARD MODE • $attempted background requests (unverified) • RAM change +${formatBytes(ramFreed)} • ${formatBytes(storageFreed)} own cache reclaimed"
+                    if (android.os.Build.VERSION.SDK_INT >= 34) {
+                        if (storageFreed == 0L && cacheComplete) "No ShadowFox cache to reclaim. Android requires manual app stopping."
+                        else "ShadowFox cache reclaimed • ${formatBytes(storageFreed)}. Android requires manual app stopping."
+                    } else "STANDARD MODE • $attempted background requests (unverified) • RAM change +${formatBytes(ramFreed)} • ${formatBytes(storageFreed)} own cache reclaimed"
                 }
                 val verificationMissing = root && action != CleanupAction.CACHE && !verified
                 val finalSummary = summary +
@@ -151,7 +169,7 @@ class ShadowFoxProEngine(private val context: Context) {
         return clearCache(true, packages, deadline).freedBytes
     }
 
-    private data class CacheCleanup(val freedBytes: Long, val complete: Boolean)
+    private data class CacheCleanup(val freedBytes: Long, val complete: Boolean, val measured: Boolean = true)
 
     private fun clearCache(root: Boolean, packages: List<String>, deadline: Long): CacheCleanup {
         val paths = if (root) packages.flatMap(::cachePaths) else listOfNotNull(
@@ -159,7 +177,7 @@ class ShadowFoxProEngine(private val context: Context) {
         )
         if (System.nanoTime() >= deadline) return CacheCleanup(0, false)
         if (paths.isEmpty()) return CacheCleanup(0, true)
-        val before = if (root) freeStorageBytes() else ownCacheBytes()
+        val before = if (root) measureCache(paths, deadline) else ownCacheBytes()
         // A single rm process handles all eligible cache contents, preserving cache directories.
         val command = "exec rm -rf " + paths.joinToString(" ") { path ->
             val quoted = shellQuote(path)
@@ -170,8 +188,9 @@ class ShadowFoxProEngine(private val context: Context) {
             RootProcess.runMillis(listOf("sh", "-c", command), null, timeout).let { RootShell.Result(it.success, it.output) }
         }
         appendDiagnostic("CACHE command=${if (result.success) "ok" else "partial/failed"} output=${cleanOutput(result.output)}")
-        val freed = if (root) freeStorageBytes() - before else before - ownCacheBytes()
-        return CacheCleanup(freed.coerceAtLeast(0L), result.success)
+        val after = if (root) measureCache(paths, deadline) else ownCacheBytes()
+        val freed = if (before != null && after != null) (before - after).coerceAtLeast(0L) else 0L
+        return CacheCleanup(freed, result.success, before != null && after != null)
     }
 
     fun diagnosticsSummary(): String {
@@ -305,9 +324,16 @@ class ShadowFoxProEngine(private val context: Context) {
     private fun ownCacheBytes(): Long = listOfNotNull(appContext.cacheDir, appContext.externalCacheDir)
         .sumOf { dir -> dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
 
-    private fun freeStorageBytes(): Long = runCatching {
-        StatFs(Environment.getDataDirectory().absolutePath).availableBytes
-    }.getOrDefault(0L)
+    // Count only allocated blocks in the same eligible folders before and after cleanup.
+    private fun measureCache(paths: List<String>, deadline: Long): Long? {
+        if (paths.isEmpty()) return 0L
+        val targets = paths.joinToString(" ") { shellQuote(it) }
+        val command = "set --; for d in $targets; do " +
+            "if [ -d \"\$d\" ] && [ ! -L \"\$d\" ]; then set -- \"\$@\" \"\$d\"; fi; done; " +
+            "if [ \"\$#\" -gt 0 ]; then du -sk \"\$@\"; else echo EMPTY; fi"
+        val report = runRoot(command, deadline, 1200)
+        return if (report.success) CleanupPolicy.cacheBytes(report.output, paths.toSet()) else null
+    }
 
     private fun appendDiagnostic(message: String) {
         runCatching {
@@ -338,4 +364,3 @@ class ShadowFoxProEngine(private val context: Context) {
 
     private data class RootExec(val success: Boolean, val output: String)
 }
-

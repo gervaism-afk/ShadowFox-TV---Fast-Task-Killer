@@ -15,8 +15,8 @@ android {
         applicationId "ca.shadowfoxtv.taskkiller.beta"
         minSdk 23
         targetSdk 35
-        versionCode 80008
-        versionName "8.0.0-beta.8"
+        versionCode 80013
+        versionName "8.0.0-beta.13"
     }
 
     buildFeatures { compose true; buildConfig true }
@@ -31,6 +31,7 @@ android {
         }
     }
     buildTypes {
+        debug { applicationIdSuffix '.preview' }
         release {
             minifyEnabled false
             def releaseSigning = signingConfigs.findByName("release")
@@ -60,4 +61,3 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
     debugImplementation 'androidx.compose.ui:ui-tooling'
 }
-

@@ -8,6 +8,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -82,10 +86,21 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
     var maintenance by remember { mutableStateOf(manager.maintenanceEnabled()) }
     var showTools by remember { mutableStateOf(false) }
     var protectedOnly by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(updater) { updater.resumePending();updater.check() }
+    val preview = BuildConfig.APPLICATION_ID.endsWith(".preview")
+    val rooted = snapshot?.root == true
+    val manual = !rooted && Build.VERSION.SDK_INT >= 34
+    val dismissFocus = remember { FocusRequester() }
+    var reportTitle by remember { mutableStateOf("ShadowFox") }
+    fun dismissReport() { result = null; status = "Ready" }
+    fun manageApps() {
+        dismissReport()
+        protectedOnly = false
+        tab = "Applications"
+    }
+    LaunchedEffect(updater) { if (!preview) { updater.resumePending();updater.check() } }
     LaunchedEffect(updater.latest?.code) { updateHidden=false }
     DisposableEffect(lifecycle,updater) {
-        val observer=LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_RESUME)updater.resumePending() }
+        val observer=LifecycleEventObserver { _,event -> if(!preview && event==Lifecycle.Event.ON_RESUME)updater.resumePending() }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
@@ -99,6 +114,16 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
     }
     fun start(action: CleanupAction, player: String? = null) {
         if (busy) return
+        if (player == null && action == CleanupAction.RAM && manual && manager.cachedCapabilities()!=null) {
+            manageApps()
+            return
+        }
+        reportTitle = when(action) {
+            CleanupAction.SMART -> "Smart optimize"
+            CleanupAction.RAM -> if(player == null) "RAM booster" else "Streaming"
+            CleanupAction.SCAN -> "System scan"
+            CleanupAction.CACHE -> "Cache clean"
+        }
         busy = true
         result = null
         status = "Working • ${action.name.lowercase(Locale.US)}"
@@ -106,7 +131,14 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
             val started = android.os.SystemClock.elapsedRealtime()
             try {
                 result = if (player == null) manager.runOptimization(action) else manager.streamingOptimize(player)
-                status = "Finished in ${(android.os.SystemClock.elapsedRealtime() - started) / 1000.0}s"
+                val elapsed = (android.os.SystemClock.elapsedRealtime() - started) / 1000.0
+                status = String.format(Locale.US, "Finished in %.1f seconds", elapsed)
+                if (player == null && action in listOf(CleanupAction.SCAN, CleanupAction.SMART)) {
+                    val visible = manager.apps(true)
+                    appList = visible
+                    val count = visible.count { !it.system && it.packageName != context.packageName }
+                    status += "  •  $count visible user apps"
+                }
                 snapshot = manager.snapshot()
                 if (tab == "Device Center") storage = withContext(Dispatchers.IO) { manager.storageReport() }
                 if (tab == "Applications") appList = manager.apps()
@@ -166,26 +198,55 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                 }
             }
             if (busy || result != null || status != "Ready") {
-                Section("Optimization result", Modifier.fillMaxWidth()) {
-                    Detail(status)
-                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Cyan)
-                    result?.let {
-                        Text(it.summary, color = Ink, fontSize = 13.sp)
-                        Detail("${it.attemptedApps} attempted • ${it.verifiedStopped} observed stopped • ${bytes(it.storageFreedBytes)} storage change")
+                AlertDialog(
+                    onDismissRequest = { if (!busy) dismissReport() },
+                    containerColor = Panel, titleContentColor = Ink,
+                    title = { Text(reportTitle, fontSize=18.sp) },
+                    text = {
+                        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Detail(status)
+                            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color=Cyan)
+                            result?.let { report ->
+                                Text(report.summary, color=Ink, fontSize=14.sp,lineHeight=20.sp)
+                                snapshot?.let { Detail("${bytes(it.freeRam)} RAM available  •  ${bytes(it.freeStorage)} storage free") }
+                                if (!report.rootUsed) Detail("For another app, open Applications, select Settings, then use Android’s storage or force stop controls.")
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        if (!busy) {
+                            Action("Dismiss", Modifier.focusRequester(dismissFocus)) { dismissReport() }
+                            LaunchedEffect(Unit) { dismissFocus.requestFocus() }
+                        }
+                    },
+                    dismissButton = {
+                        if (!busy && result != null) Action("Applications") { manageApps() }
                     }
-                    if (!busy) Action("Dismiss") { result = null; status = "Ready" }
-                }
+                )
             }
             key(tab) {
                 LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 8.dp)) {
                     when (tab) {
                         "Dashboard", "Optimize" -> {
-                            item {
-                                DashboardDials(snapshot, profile, wide)
+                            if (tab == "Dashboard") item { DashboardDials(snapshot, profile, wide) }
+                            else item {
+                                Section("Optimization tools", Modifier.fillMaxWidth()) {
+                                    Detail(when {
+                                        manager.cachedCapabilities()==null -> "Checking device access…"
+                                        rooted -> "Smart optimize stops eligible running apps and clears eligible caches. Protected apps are skipped."
+                                        manual -> "Smart optimize scans visible apps and clears ShadowFox’s cache. Use Manage apps for other apps."
+                                        else -> "Android decides which background requests to allow. Cache cleaning covers ShadowFox only."
+                                    })
+                                    snapshot?.let { ConsoleFacts(listOf("Free RAM" to bytes(it.freeRam), "Free storage" to bytes(it.freeStorage), "Access" to it.mode),wide) }
+                                }
                             }
-                            item {
-                                ConsoleToolDeck(wide,busy) { start(it) }
+                            item { ConsoleToolDeck(wide,busy,rooted,manual) { start(it) } }
+                            if (tab=="Optimize") item {
+                                Section("Recent activity", Modifier.fillMaxWidth()) {
+                                    if(history.isEmpty()) Detail("No activity yet. Select System scan to inspect this device.")
+                                    history.take(4).forEach { ConsoleLogLine(it) }
+                                }
                             }
                         }
                         "Streaming" -> {
@@ -193,7 +254,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                 Section("Streaming readiness", Modifier.fillMaxWidth()) {
                                     Detail("Prepare a player without clearing its cache. Protect frequently used players in Applications.")
                                     Action("Run network diagnostics", Modifier.widthIn(max=300.dp), enabled = !busy) {
-                                        busy = true; status = "Testing connection"
+                                        reportTitle = "Network diagnostics"; busy = true; status = "Testing connection"
                                         scope.launch {
                                             try { network = manager.networkReport(); status = "Ready" }
                                             catch (e: CancellationException) { throw e }
@@ -219,6 +280,8 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                     Action("Refresh",Modifier.width(if(wide) 140.dp else 110.dp)) { scope.launch { appList = manager.apps(true) } }
                                 }
                                 if (appList == null) Detail("Loading visible applications…")
+                                else if (appList.orEmpty().none { !protectedOnly || it.protected }) Detail("No matching apps.")
+                                else Detail("Select Settings beside an app to manage its cache or stop it in Android.")
                             }
                             items(appList.orEmpty().filter { !protectedOnly || it.protected }, key = { it.packageName }) { app ->
                                 ConsoleAppLine(context,app,wide) {
@@ -227,7 +290,10 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                             manager.setProtected(app.packageName, !app.protected)
                                             scope.launch { appList = manager.apps() }
                                         }
-                                        Action("Settings", Modifier.weight(1f)) { runCatching { manager.openSettings(app.packageName) } }
+                                        Action("Settings", Modifier.weight(1f)) { runCatching { manager.openSettings(app.packageName) }.onFailure {
+                                                reportTitle = "App settings"
+                                                status = "Android could not open settings for ${app.label}."
+                                            } }
                                 }
                             }
                         }
@@ -253,6 +319,8 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                             item {
                                 Section("App updates",Modifier.fillMaxWidth()) {
                                     Detail("Installed version / ${BuildConfig.VERSION_NAME}")
+                                    if (preview) Detail("Standalone preview. Install newer previews manually.")
+                                    else {
                                     Detail(updater.status)
                                     Row(Modifier.widthIn(max=if(updater.latest==null) 280.dp else 500.dp).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                                         ConsoleAction("Check for updates",Modifier.weight(1.3f),enabled=!updater.working) { updateHidden=false;updater.check() }
@@ -260,9 +328,10 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                     }
                                 }
                             }
+                            }
                             item {
                                 Section("Maintenance and support", Modifier.fillMaxWidth()) {
-                                    Detail("Updates are checked when ShadowFox opens. V8 uses its own update channel.")
+                                    if (!preview) Detail("Updates are checked when ShadowFox opens. V8 uses its own update channel.")
                                     ConsoleAction("Daily cache maintenance",Modifier.widthIn(max=440.dp),
                                         subtitle=if(maintenance) "On / clears ShadowFox's own cache" else "Off / clears ShadowFox's own cache",selected=maintenance) {
                                         maintenance = !maintenance; manager.scheduleMaintenance(maintenance)

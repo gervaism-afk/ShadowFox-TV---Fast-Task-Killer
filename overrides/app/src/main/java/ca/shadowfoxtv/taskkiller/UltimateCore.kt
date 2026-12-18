@@ -38,7 +38,7 @@ data class UltimateSnapshot(
     val runningApps: Int,
     val temperatureStatus: String,
     val network: String,
-    val totalStorage: Long = 0
+    val totalRam: Long = 0, val totalStorage: Long = 0
 )
 
 data class ManagedApp(
@@ -136,7 +136,7 @@ class UltimateManager(private val context: Context) {
             runningApps = running,
             temperatureStatus = thermalStatus(),
             network = networkLabel,
-            totalStorage = storage.totalBytes
+            totalRam = mem.totalMem, totalStorage = storage.totalBytes
         )
     }
 
@@ -398,4 +398,3 @@ class MaintenanceReceiver : BroadcastReceiver() {
         }.start()
     }
 }
-
