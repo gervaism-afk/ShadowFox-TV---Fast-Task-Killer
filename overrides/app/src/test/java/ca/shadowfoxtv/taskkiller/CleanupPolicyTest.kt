@@ -4,6 +4,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CleanupPolicyTest {
+    @Test fun excludesCleanerFamilyAndLaunchers() {
+        for (name in listOf("com.shadowfoxtv", "ca.shadowfoxtv.taskkiller.beta", "tv.Example.Launcher")) {
+            assertTrue(CleanupPolicy.alwaysProtected(name))
+            assertFalse(CleanupPolicy.validTarget(name))
+        }
+        assertTrue(CleanupPolicy.validTarget("org.localtest.v8qaa"))
+        assertTrue(CleanupPolicy.validTarget("tv.example.player_2"))
+    }
+
+    @Test fun rejectsUnexpectedPackageOutput() {
+        for (value in listOf("", "android", "abc..test", "a/b", "pkg.example/subdir", "app.test name", "??")) {
+            assertFalse(CleanupPolicy.validTarget(value))
+        }
+    }
+
+    @Test fun reportsSingleAndMultipleCandidates() {
+        assertEquals("1 eligible app checked", CleanupPolicy.checkedCount(1))
+        assertEquals("0 eligible apps checked", CleanupPolicy.checkedCount(0))
+        assertEquals("2 eligible apps checked", CleanupPolicy.checkedCount(2))
+    }
+
     @Test fun measuresEligibleFoldersOnly() {
         val paths = setOf("/a/cache", "/b/cache")
         assertEquals(3072L, CleanupPolicy.cacheBytes("1\t/a/cache\n2  /b/cache\n", paths))

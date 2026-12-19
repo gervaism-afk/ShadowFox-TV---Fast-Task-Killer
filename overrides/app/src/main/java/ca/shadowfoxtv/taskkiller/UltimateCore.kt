@@ -46,7 +46,8 @@ data class ManagedApp(
     val label: String,
     val running: Boolean,
     val protected: Boolean,
-    val system: Boolean
+    val system: Boolean,
+    val locked: Boolean = false
 )
 
 data class NetworkReport(
@@ -157,9 +158,14 @@ class UltimateManager(private val context: Context) {
         }
         val cleanup = ShadowFoxProEngine(app).perform(CleanupAction.RAM, protected)
         val result = cleanup.copy(summary = "STREAMING MODE • ${cleanup.summary}")
-        val finalResult = if (!targetPackage.isNullOrBlank() && !launch(targetPackage)) {
-            result.copy(summary = result.summary + " • player could not be opened")
-        } else result
+        val finalResult = when {
+            targetPackage.isNullOrBlank() -> result
+            !launch(targetPackage) -> result.copy(summary = "Player could not be opened. " + result.summary)
+            !result.rootUsed && Build.VERSION.SDK_INT >= 34 -> result.copy(
+                summary = "Player launch requested. Android manages background apps. Player cache preserved."
+            )
+            else -> result.copy(summary = "Player launch requested. " + result.summary)
+        }
         appendHistory(finalResult.summary)
         finalResult
     }
@@ -191,8 +197,15 @@ class UltimateManager(private val context: Context) {
                 .toList()
                 .also { cachedLaunchableApps = it }
         }
-        launchable.map { entry ->
-            entry.copy(running = entry.packageName in running, protected = entry.packageName in protected)
+        val locked = buildSet {
+            add(app.packageName)
+            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+                .mapNotNullTo(this) { it.activityInfo?.packageName }
+            pm.queryIntentServices(Intent("android.net.VpnService"), 0).mapNotNullTo(this) { it.serviceInfo?.packageName }
+        }
+        launchable.filterNot { it.packageName == app.packageName }.map { entry ->
+            val fixed = entry.system || entry.packageName in locked || CleanupPolicy.alwaysProtected(entry.packageName)
+            entry.copy(running = entry.packageName in running, protected = fixed || entry.packageName in protected, locked = fixed)
         }
     }
 
@@ -392,7 +405,12 @@ class MaintenanceReceiver : BroadcastReceiver() {
         Thread {
             runCatching {
                 val manager = UltimateManager(context)
-                if (manager.maintenanceEnabled()) manager.clearOwnCache()
+                if (manager.maintenanceEnabled()) {
+                    when (intent?.action) {
+                        Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> manager.scheduleMaintenance(true)
+                        null -> manager.clearOwnCache()
+                    }
+                }
             }
             pending.finish()
         }.start()

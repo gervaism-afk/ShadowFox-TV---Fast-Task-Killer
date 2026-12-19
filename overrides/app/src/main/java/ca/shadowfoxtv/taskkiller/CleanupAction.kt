@@ -1,10 +1,10 @@
 package ca.shadowfoxtv.taskkiller
 
 enum class CleanupAction(val stopsApps: Boolean, val clearsCache: Boolean, val budgetMillis: Long) {
-    SCAN(false, false, 4_000),
+    SCAN(false, false, 7_000),
     RAM(true, false, 7_000),
-    CACHE(false, true, 6_000),
-    SMART(true, true, 10_000)
+    CACHE(false, true, 8_000),
+    SMART(true, true, 12_000)
 }
 
 /** Only complete process reports can verify that an app was stopped. */

@@ -15,7 +15,9 @@ object RootShell {
         RootProcess::runMillis
     )
 
-    private fun skipRoot(): Boolean = isGoogleTvStreamer(Build.MANUFACTURER, Build.MODEL)
+    // The root backend operates only on the primary user. Never target it from another profile.
+    private fun skipRoot(): Boolean = android.os.Process.myUid() >= 100000 ||
+        isGoogleTvStreamer(Build.MANUFACTURER, Build.MODEL)
 
     fun isRootAvailable(): Boolean = !skipRoot() && commands.isAvailable()
 
@@ -23,7 +25,7 @@ object RootShell {
         execMillis(command, TimeUnit.SECONDS.toMillis(timeoutSeconds))
 
     internal fun execMillis(command: String, timeoutMillis: Long): Result {
-        if (skipRoot()) return Result(false, "Root disabled on Google TV Streamer")
+        if (skipRoot()) return Result(false, "Root disabled for this device or profile")
         val result = commands.exec(command, timeoutMillis)
         return Result(result.success, result.output)
     }

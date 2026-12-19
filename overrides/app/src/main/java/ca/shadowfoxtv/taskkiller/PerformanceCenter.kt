@@ -66,6 +66,7 @@ private fun Section(title: String, modifier: Modifier = Modifier, body: @Composa
 private fun Detail(value: String) { Text(value, color = Muted, fontSize = 12.sp,lineHeight=18.sp) }
 
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = "Dashboard") {
     val manager = remember { UltimateManager(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -89,6 +90,19 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
     val preview = BuildConfig.APPLICATION_ID.endsWith(".preview")
     val rooted = snapshot?.root == true
     val manual = !rooted && Build.VERSION.SDK_INT >= 34
+    val tabFocus = remember { Tabs.associateWith { FocusRequester() } }
+    val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    val input = androidx.compose.ui.platform.LocalInputModeManager.current
+    val television = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
+        android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    var focusTab by remember { mutableStateOf(true) }
+    LaunchedEffect(tab, windowFocused, focusTab) {
+        if (focusTab && windowFocused) {
+            if (television) input.requestInputMode(androidx.compose.ui.input.InputMode.Keyboard)
+            tabFocus.getValue(tab).requestFocus()
+            focusTab = false
+        }
+    }
     val dismissFocus = remember { FocusRequester() }
     var reportTitle by remember { mutableStateOf("ShadowFox") }
     fun dismissReport() { result = null; status = "Ready" }
@@ -96,6 +110,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
         dismissReport()
         protectedOnly = false
         tab = "Applications"
+        focusTab = true
     }
     LaunchedEffect(updater) { if (!preview) { updater.resumePending();updater.check() } }
     LaunchedEffect(updater.latest?.code) { updateHidden=false }
@@ -114,7 +129,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
     }
     fun start(action: CleanupAction, player: String? = null) {
         if (busy) return
-        if (player == null && action == CleanupAction.RAM && manual && manager.cachedCapabilities()!=null) {
+        if (player == null && action == CleanupAction.RAM && manual) {
             manageApps()
             return
         }
@@ -133,10 +148,10 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                 result = if (player == null) manager.runOptimization(action) else manager.streamingOptimize(player)
                 val elapsed = (android.os.SystemClock.elapsedRealtime() - started) / 1000.0
                 status = String.format(Locale.US, "Finished in %.1f seconds", elapsed)
-                if (player == null && action in listOf(CleanupAction.SCAN, CleanupAction.SMART)) {
+                if (player == null && (action == CleanupAction.SCAN || action == CleanupAction.SMART)) {
                     val visible = manager.apps(true)
                     appList = visible
-                    val count = visible.count { !it.system && it.packageName != context.packageName }
+                    val count = visible.count { !it.system }
                     status += "  •  $count visible user apps"
                 }
                 snapshot = manager.snapshot()
@@ -170,7 +185,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
             "Settings" -> refreshHistory()
         }
     }
-    BackHandler(tab != "Dashboard") { tab = "Dashboard" }
+    BackHandler(tab != "Dashboard") { tab = "Dashboard"; focusTab = true }
     if (showTools) UserToolsDialog(manager) { showTools = false }
     BoxWithConstraints(Modifier.fillMaxSize().background(Night).instrumentBackdrop().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 720.dp
@@ -185,7 +200,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
             }
             Tabs.chunked(if (wide) 6 else 3).forEach { group ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    group.forEach { name -> ConsoleTab(name,selected=name==tab,modifier=Modifier.weight(1f)) { tab=name } }
+                    group.forEach { name -> ConsoleTab(name,selected=name==tab,modifier=Modifier.weight(1f).focusRequester(tabFocus.getValue(name))) { tab=name } }
                 }
             }
             if(updater.latest!=null && !updateHidden) {
@@ -241,7 +256,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                     snapshot?.let { ConsoleFacts(listOf("Free RAM" to bytes(it.freeRam), "Free storage" to bytes(it.freeStorage), "Access" to it.mode),wide) }
                                 }
                             }
-                            item { ConsoleToolDeck(wide,busy,rooted,manual) { start(it) } }
+                            item { ConsoleToolDeck(wide,busy || snapshot == null || snapshot?.mode == "DETECTING MODE",rooted,manual) { start(it) } }
                             if (tab=="Optimize") item {
                                 Section("Recent activity", Modifier.fillMaxWidth()) {
                                     if(history.isEmpty()) Detail("No activity yet. Select System scan to inspect this device.")
@@ -285,8 +300,8 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                             }
                             items(appList.orEmpty().filter { !protectedOnly || it.protected }, key = { it.packageName }) { app ->
                                 ConsoleAppLine(context,app,wide) {
-                                        Action("Launch", Modifier.weight(1f)) { if (!manager.launch(app.packageName)) status = "App could not be opened" }
-                                        Action(if (app.protected) "Unprotect" else "Protect", Modifier.weight(1f), !busy) {
+                                        Action("Launch", Modifier.weight(1f)) { if (!manager.launch(app.packageName)) { reportTitle = "Launch"; status = "App could not be opened" } }
+                                        Action(if (app.locked) "Protected" else if (app.protected) "Unprotect" else "Protect", Modifier.weight(1f), !busy && !app.locked) {
                                             manager.setProtected(app.packageName, !app.protected)
                                             scope.launch { appList = manager.apps() }
                                         }
@@ -305,7 +320,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                         "Widevine" to it.widevine,"Thermal" to it.thermal,"Access" to it.rootMode),wide) }
                                     storage?.let { ConsoleFacts(listOf("Storage available" to "${bytes(it.freeBytes)} / ${bytes(it.totalBytes)}",
                                         "ShadowFox cache" to bytes(it.appCacheBytes)),wide) }
-                                    Action("Clear cache",Modifier.widthIn(max=260.dp),enabled = !busy) { start(CleanupAction.CACHE) }
+                                    Action(if (rooted) "Clear eligible app caches" else "Clear ShadowFox cache",Modifier.widthIn(max=260.dp),enabled = !busy && device != null && snapshot?.mode != "DETECTING MODE") { start(CleanupAction.CACHE) }
                                 }
                             }
                             item {
@@ -321,13 +336,13 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                     Detail("Installed version / ${BuildConfig.VERSION_NAME}")
                                     if (preview) Detail("Standalone preview. Install newer previews manually.")
                                     else {
-                                    Detail(updater.status)
-                                    Row(Modifier.widthIn(max=if(updater.latest==null) 280.dp else 500.dp).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                                        ConsoleAction("Check for updates",Modifier.weight(1.3f),enabled=!updater.working) { updateHidden=false;updater.check() }
-                                        if(updater.latest!=null) ConsoleAction("Update now",Modifier.weight(1f),enabled=!busy && !updater.working) { updater.install(snapshot?.root==true) }
+                                        Detail(updater.status)
+                                        Row(Modifier.widthIn(max=if(updater.latest==null) 280.dp else 500.dp).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                            ConsoleAction("Check for updates",Modifier.weight(1.3f),enabled=!updater.working) { updateHidden=false;updater.check() }
+                                            if(updater.latest!=null) ConsoleAction("Update now",Modifier.weight(1f),enabled=!busy && !updater.working) { updater.install(snapshot?.root==true) }
+                                        }
                                     }
                                 }
-                            }
                             }
                             item {
                                 Section("Maintenance and support", Modifier.fillMaxWidth()) {

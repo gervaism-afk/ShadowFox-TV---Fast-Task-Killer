@@ -113,17 +113,18 @@ class ShadowFoxProEngine(private val context: Context) {
                 val afterRam = availableMemoryBytes()
                 val ramFreed = if (action.stopsApps) (afterRam - beforeRam).coerceAtLeast(0L) else 0L
                 val storageFreed = cacheFreed
-                val checked = "${allEligible.size} eligible apps checked"
+                val checked = CleanupPolicy.checkedCount(allEligible.size)
                 val cacheResult = when {
                     !cacheMeasured -> "Cache change unavailable"
                     storageFreed > 0 -> "${formatBytes(storageFreed)} cache reclaimed"
                     else -> "No measurable cache reduction"
                 }
-                val summary = if (action == CleanupAction.SCAN) {
+                val summary = if (root && listedApps == null) { "Unable to list apps. No cleanup attempted." } else if (action == CleanupAction.SCAN) {
                     if (root) {
                         val size = measureCache(allEligible.flatMap(::cachePaths), deadline)
                         val folders = size?.let { "${formatBytes(it)} in cache folders" } ?: "Cache size unavailable"
-                        "$checked • ${runningCandidates.size} running • $folders"
+                        val running = if (beforeProcesses == null) "Running apps unknown" else "${runningCandidates.size} running"
+                        "$checked • $running • $folders"
                     } else "Scan complete • Android reports ${runningCandidates.size} eligible running apps. Standard mode limits visibility."
                 } else if (action == CleanupAction.CACHE) {
                     if (root) "$checked • $cacheResult" else "ShadowFox only • $cacheResult"
@@ -131,6 +132,7 @@ class ShadowFoxProEngine(private val context: Context) {
                     val stopped = when {
                         beforeProcesses == null -> "Running apps unknown"
                         runningCandidates.isEmpty() -> "No eligible apps running"
+                        !verified -> "Stop count unavailable"
                         else -> "$verifiedStopped/${runningCandidates.size} stopped"
                     }
                     "$checked • $stopped" + if (action.clearsCache) " • $cacheResult" else " • RAM change +${formatBytes(ramFreed)}"
@@ -140,9 +142,8 @@ class ShadowFoxProEngine(private val context: Context) {
                         else "ShadowFox cache reclaimed • ${formatBytes(storageFreed)}. Android requires manual app stopping."
                     } else "STANDARD MODE • $attempted background requests (unverified) • RAM change +${formatBytes(ramFreed)} • ${formatBytes(storageFreed)} own cache reclaimed"
                 }
-                val verificationMissing = root && action != CleanupAction.CACHE && !verified
+                val verificationMissing = root && listedApps != null && action != CleanupAction.CACHE && !verified
                 val finalSummary = summary +
-                    (if (listedApps == null) " • app discovery unavailable" else "") +
                     (if (verificationMissing) " • process verification unavailable" else "") +
                     (if (!cacheComplete) " • cache cleanup incomplete" else "") +
                     (if (System.nanoTime() >= deadline) " • time limit reached; partial results" else "")
@@ -178,11 +179,12 @@ class ShadowFoxProEngine(private val context: Context) {
         if (System.nanoTime() >= deadline) return CacheCleanup(0, false)
         if (paths.isEmpty()) return CacheCleanup(0, true)
         val before = if (root) measureCache(paths, deadline) else ownCacheBytes()
-        // A single rm process handles all eligible cache contents, preserving cache directories.
-        val command = "exec rm -rf " + paths.joinToString(" ") { path ->
-            val quoted = shellQuote(path)
-            "$quoted/* $quoted/.[!.]* $quoted/..?*"
-        }
+        // Refuse redirected cache directories. Anchor deletion to the validated directory.
+        val targets = paths.joinToString(" ") { shellQuote(it) }
+        val command = "rc=0; for d in $targets; do " +
+            "if [ -L \"\$d\" ]; then rc=1; continue; fi; " +
+            "[ -d \"\$d\" ] || continue; " +
+            "(cd \"\$d\" && rm -rf ./* ./.[!.]* ./..?*) || rc=1; done; exit \$rc"
         val timeout = minOf(4000, ((deadline - System.nanoTime()) / 1_000_000).coerceAtLeast(0))
         val result = if (root) RootShell.execMillis(command, timeout) else {
             RootProcess.runMillis(listOf("sh", "-c", command), null, timeout).let { RootShell.Result(it.success, it.output) }
@@ -235,14 +237,15 @@ class ShadowFoxProEngine(private val context: Context) {
         .ifBlank { "none" }
 
     private fun rootThirdPartyPackages(protected: Set<String>, deadline: Long = System.nanoTime() + 2_000_000_000L): List<String>? {
-        val result = runRoot("pm list packages -3", deadline, 2000)
+        val result = runRoot("pm list packages -3 --user 0", deadline, 2500)
         if (!result.success) return null
+        if (result.output.lineSequence().none { it.startsWith("package:") }) return null
         return result.output.lineSequence()
             .map { it.trim() }
             .filter { it.startsWith("package:") }
             .map { it.removePrefix("package:") }
             .filter { it.isNotBlank() && it != appContext.packageName && it !in protected }
-            .filterNot { it.contains("launcher", ignoreCase = true) || it.contains("shadowfox", ignoreCase = true) }
+            .filter(CleanupPolicy::validTarget)
             .distinct()
             .sorted()
             .toList()
@@ -261,7 +264,7 @@ class ShadowFoxProEngine(private val context: Context) {
             .flatMap { it.pkgList?.toList().orEmpty() }
             .distinct()
             .filter { it != appContext.packageName && it !in protected }
-            .filterNot { it.contains("launcher", ignoreCase = true) || it.contains("shadowfox", ignoreCase = true) }
+            .filter(CleanupPolicy::validTarget)
             .filterNot(::isSystemPackage)
 
     private fun protectedPackages(): Set<String> {
