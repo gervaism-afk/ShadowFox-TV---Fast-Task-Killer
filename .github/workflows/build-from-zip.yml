@@ -1,9 +1,9 @@
-name: ShadowFox Ultra Cleaner 8 beta verification
+name: ShadowFox Ultra Cleaner 8 candidate verification
 
 on:
   workflow_dispatch:
   push:
-    branches: [ultra-cleaner-v8]
+    branches: [cleaner-v8-launch]
 
 permissions:
   contents: read
@@ -13,7 +13,7 @@ env:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/ultra-cleaner-v8'
+    if: github.ref == 'refs/heads/cleaner-v8-launch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,10 +47,10 @@ jobs:
             echo 'ERROR: stale Java MainActivity leaked into authoritative source'
             exit 1
           fi
-      - name: Assert beta isolation
+      - name: Assert candidate isolation
         run: |
-          grep -q 'applicationId "ca.shadowfoxtv.taskkiller.beta"' extracted/app/build.gradle
-          grep -q 'versionName "8.0.0-beta.' extracted/app/build.gradle
+          grep -q 'applicationId "ca.shadowfoxtv.taskkiller"' extracted/app/build.gradle
+          grep -q 'versionName "8.0.0"' extracted/app/build.gradle
           test -f extracted/app/src/main/java/ca/shadowfoxtv/taskkiller/PerformanceCenter.kt
       - name: Preserve exact HQ ShadowFox logo
         run: |
@@ -94,24 +94,24 @@ jobs:
           test -n "$SHADOWFOX_SIGNING_PASSWORD"
           printf '%s' "$SHADOWFOX_SIGNING_PASSWORD" | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in signing/shadowfox-release.keystore.enc -out "$RUNNER_TEMP/shadowfox-release.keystore" -pass stdin
           echo "SHADOWFOX_KEYSTORE_PATH=$RUNNER_TEMP/shadowfox-release.keystore" >> "$GITHUB_ENV"
-      - name: Build signed beta APK
+      - name: Build signed candidate APK
         working-directory: extracted
         run: gradle :app:assembleRelease --stacktrace
-      - name: Verify beta signature and package
+      - name: Verify candidate signature and package
         run: |
           set -euo pipefail
-          mkdir -p beta
-          APK="beta/ShadowFox-Ultra-Cleaner-${APP_VERSION}.apk"
+          mkdir -p candidate
+          APK="candidate/ShadowFox-TV-Cache-Cleaner-v${APP_VERSION}.apk"
           cp extracted/app/build/outputs/apk/release/app-release.apk "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee beta/signature.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee beta/package.txt
-          grep -q "package: name='ca.shadowfoxtv.taskkiller.beta'" beta/package.txt
-          (cd beta && sha256sum *.apk > SHA256SUMS)
-      - name: Upload verified beta only
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee candidate/signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee candidate/package.txt
+          grep -q "package: name='ca.shadowfoxtv.taskkiller'" candidate/package.txt
+          (cd candidate && sha256sum *.apk > SHA256SUMS)
+      - name: Upload verified candidate only
         uses: actions/upload-artifact@v4
         with:
-          name: ShadowFox-Ultra-Cleaner-${{ env.APP_VERSION }}
-          path: beta/
+          name: ShadowFox-TV-Cache-Cleaner-v${{ env.APP_VERSION }}
+          path: candidate/
           if-no-files-found: error
           retention-days: 30
       - name: Remove temporary signing material

@@ -19,25 +19,29 @@ import java.net.URL
 import java.security.MessageDigest
 import java.security.cert.CertificateFactory
 
-/** Foreground checks and verified, in-place updates for the isolated V8 channel. */
+/** Foreground checks and verified, in-place updates for the stable Platinum Setup channel. */
 internal class V8Updater(private val activity:ComponentActivity) {
     var latest by mutableStateOf<V8Release?>(null);private set
     var status by mutableStateOf("Updates are checked when ShadowFox opens.");private set
     var working by mutableStateOf(false);private set
     private var envelope:ByteArray?=null
-    private val directory=File(activity.cacheDir,"cleaner-updates")
+    private val directory=File(activity.filesDir,"cleaner-updates")
     private val pending get()=File(directory,"pending.json")
     private val key by lazy {
         activity.assets.open("cleaner-update-key.der").use { CertificateFactory.getInstance("X.509").generateCertificate(it).publicKey }
     }
     private fun parse(bytes:ByteArray):V8Release {
-        require(bytes.size<=32768)
+        require(bytes.size<=360000)
         val wrapper=JSONObject(String(bytes,Charsets.UTF_8))
         val payload=Base64.decode(wrapper.getString("payload"),Base64.DEFAULT)
         require(V8UpdatePolicy.verify(payload,Base64.decode(wrapper.getString("signature"),Base64.DEFAULT),key)) { "Update signature rejected" }
-        val j=JSONObject(String(payload,Charsets.UTF_8))
-        require(j.getInt("schemaVersion")==1)
-        return V8Release(j.getString("channel"),j.getString("packageName"),j.getInt("versionCode"),j.getString("version"),
+        require(payload.size in 1..262144)
+        val catalogue = JSONObject(String(payload,Charsets.UTF_8))
+        require(catalogue.getInt("schemaVersion")==1 && catalogue.getLong("catalogueVersion") > 0)
+        val apps = catalogue.getJSONArray("apps")
+        require(apps.length() in 1..60)
+        val j = (0 until apps.length()).map { apps.getJSONObject(it) }.single { it.getString("id") == "cleaner" }
+        return V8Release(j.getString("id"),j.getString("packageName"),j.getInt("versionCode"),j.getString("version"),
             j.getInt("minSdk"),j.getString("url"),j.getString("sha256"),j.getLong("size"),j.getString("certificateSha256")).also {
             V8UpdatePolicy.validate(it,activity.packageName,BuildConfig.VERSION_CODE,Build.VERSION.SDK_INT)
         }
@@ -47,22 +51,59 @@ internal class V8Updater(private val activity:ComponentActivity) {
         setRequestProperty("User-Agent","ShadowFox-Ultra-Cleaner/${BuildConfig.VERSION_NAME}")
         setRequestProperty("Cache-Control","no-cache")
     }
+    private fun readCatalogueFile(name: String, stamp: Long, limit: Int): ByteArray {
+        val c=connection(V8UpdatePolicy.BASE+name+"?t="+stamp)
+        try {
+            require(c.responseCode==200)
+            return c.inputStream.use { input ->
+                val out=java.io.ByteArrayOutputStream()
+                val buffer=ByteArray(8192)
+                while(true) {
+                    val count=input.read(buffer)
+                    if(count<0) break
+                    require(out.size()+count<=limit)
+                    out.write(buffer,0,count)
+                }
+                out.toByteArray()
+            }
+        } finally { c.disconnect() }
+    }
+
+    private fun signedCatalogue(): ByteArray {
+        val stamp=System.currentTimeMillis()
+        val body=readCatalogueFile("catalogue.json",stamp,262144)
+        val signature=readCatalogueFile("catalogue.sig",stamp,1024)
+        return JSONObject().put("payload",Base64.encodeToString(body,Base64.NO_WRAP))
+            .put("signature",String(signature,Charsets.US_ASCII).trim()).toString().toByteArray()
+    }
+
+    private fun releaseConnection(source: String): HttpURLConnection {
+        var url=URL(source)
+        repeat(5) {
+            require(V8UpdatePolicy.allowedRedirect(url))
+            val c=connection(url.toString())
+            try {
+                if(c.responseCode==200) return c
+                require(c.responseCode in setOf(301,302,303,307,308))
+                url=URL(url,requireNotNull(c.getHeaderField("Location")))
+            } catch(e:Exception) { c.disconnect();throw e }
+            c.disconnect()
+        }
+        error("Too many release redirects")
+    }
+
     fun check() {
         if(working)return
         working=true;status="Checking for updates…"
         activity.lifecycleScope.launch {
             try {
                 val result=withContext(Dispatchers.IO) {
-                    val c=connection(V8UpdatePolicy.BASE+"cleaner-v8-update.json?t="+System.currentTimeMillis())
-                    try {
-                        require(c.responseCode==200)
-                        val bytes=c.inputStream.use { input ->
-                            val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
-                            while(true) { val read=input.read(buffer);if(read<0)break;require(out.size()+read<=32768);out.write(buffer,0,read) }
-                            out.toByteArray()
-                        }
-                        Pair(parse(bytes),bytes)
-                    } finally { c.disconnect() }
+                    directory.listFiles()?.forEach { file ->
+                        val code=file.name.removePrefix("v8-").removeSuffix(".apk").toIntOrNull()
+                        if(code != null && code <= BuildConfig.VERSION_CODE) file.delete()
+                    }
+                    val bytes=signedCatalogue()
+                    Pair(parse(bytes),bytes)
                 }
                 envelope=result.second
                 latest=result.first.takeIf { it.code>BuildConfig.VERSION_CODE }
@@ -98,9 +139,10 @@ internal class V8Updater(private val activity:ComponentActivity) {
     }
     private suspend fun download(release:V8Release):File = withContext(Dispatchers.IO) {
         directory.mkdirs()
+        directory.listFiles()?.filter { it.name.endsWith(".apk") && it.name!="v8-${release.code}.apk" }?.forEach { it.delete() }
         val file=File(directory,"v8-${release.code}.apk")
         try {
-            val c=connection(release.url)
+            val c=releaseConnection(release.url)
             try {
                 require(c.responseCode==200)
                 c.inputStream.use { input -> file.outputStream().use { out ->

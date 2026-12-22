@@ -346,7 +346,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                             }
                             item {
                                 Section("Maintenance and support", Modifier.fillMaxWidth()) {
-                                    if (!preview) Detail("Updates are checked when ShadowFox opens. V8 uses its own update channel.")
+                                    if (!preview) Detail("Updates are checked when ShadowFox opens. Updates use the signed Platinum Setup catalogue.")
                                     ConsoleAction("Daily cache maintenance",Modifier.widthIn(max=440.dp),
                                         subtitle=if(maintenance) "On / clears ShadowFox's own cache" else "Off / clears ShadowFox's own cache",selected=maintenance) {
                                         maintenance = !maintenance; manager.scheduleMaintenance(maintenance)

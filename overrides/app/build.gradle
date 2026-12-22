@@ -12,11 +12,11 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId "ca.shadowfoxtv.taskkiller.beta"
+        applicationId "ca.shadowfoxtv.taskkiller"
         minSdk 23
         targetSdk 35
-        versionCode 80016
-        versionName "8.0.0-beta.16"
+        versionCode 198
+        versionName "8.0.0"
     }
 
     buildFeatures { compose true; buildConfig true }
