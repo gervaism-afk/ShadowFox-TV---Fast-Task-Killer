@@ -23,6 +23,6 @@
     <string name="storage_status">STORAGE</string>
     <string name="storage_restricted">ANDROID PROTECTED</string>
     <string name="footer_note">Optimized for Android phones • tablets</string>
-    <string name="version_short">v8.0.0-beta.1</string>
-    <string name="version_label">ShadowFox TV Cache Cleaner • v8.0.0-beta.1</string>
+    <string name="version_short">v8.0.0</string>
+    <string name="version_label">ShadowFox Ultra Cleaner • v8.0.0</string>
 </resources>

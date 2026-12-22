@@ -113,6 +113,28 @@ internal fun AppFilterDialog(
 }
 
 @Composable
+internal fun AboutCleanerDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(.92f),
+        containerColor = Color(0xFF0A2030), titleContentColor = Color.White, textContentColor = Color.White,
+        shape = CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp), tonalElevation = 0.dp,
+        title = { Text("About ShadowFox Ultra Cleaner", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = (LocalConfiguration.current.screenHeightDp * .53f).dp)
+                .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Version ${BuildConfig.VERSION_NAME}  •  Build ${BuildConfig.VERSION_CODE}",
+                    color = Color(0xFF70D6E9), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                AppsHelpEntry("CLEANUP", "Monitor memory and storage, scan your TV and manage apps. Standard mode clears ShadowFox’s own cache. On supported rooted devices, you can also clear eligible apps’ caches.")
+                AppsHelpEntry("HELP", "Open Settings › Health alerts and support to preview a support report before sharing it.\nShadowFox TV  •  shadowfoxtv.ca")
+            }
+        },
+        confirmButton = { ConsoleAction("Close", Modifier.widthIn(max = 150.dp), onClick = onDismiss) }
+    )
+}
+
+@Composable
 internal fun AppsHelpDialog(onDismiss: () -> Unit) {
     val entries = listOf(
         "APPS" to "Open your apps, pin favorites, and protect important apps from cleanup. The list contains launchable apps Android makes visible to ShadowFox.",

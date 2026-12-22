@@ -85,6 +85,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
     var history by remember { mutableStateOf<List<String>>(emptyList()) }
     var diagnostics by remember { mutableStateOf<List<String>>(emptyList()) }
     var maintenance by remember { mutableStateOf(manager.maintenanceEnabled()) }
+    var showAbout by remember { mutableStateOf(false) }
     var showTools by remember { mutableStateOf(false) }
     var protectedOnly by rememberSaveable { mutableStateOf(false) }
     val preview = BuildConfig.APPLICATION_ID.endsWith(".preview")
@@ -186,6 +187,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
         }
     }
     BackHandler(tab != "Dashboard") { tab = "Dashboard"; focusTab = true }
+    if (showAbout) AboutCleanerDialog { showAbout = false }
     if (showTools) UserToolsDialog(manager) { showTools = false }
     BoxWithConstraints(Modifier.fillMaxSize().background(Night).instrumentBackdrop().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= 720.dp
@@ -352,7 +354,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                         maintenance = !maintenance; manager.scheduleMaintenance(maintenance)
                                     }
                                     Action("Health alerts and support",Modifier.widthIn(max=440.dp)) { showTools = true }
-                                    Detail("ShadowFox TV • shadowfoxtv.ca")
+                                    Action("About",Modifier.widthIn(max=440.dp)) { showAbout = true }
                                 }
                             }
                             item {
