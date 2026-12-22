@@ -124,8 +124,12 @@ internal fun AboutCleanerDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = (LocalConfiguration.current.screenHeightDp * .53f).dp)
                 .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Version ${BuildConfig.VERSION_NAME}  •  Build ${BuildConfig.VERSION_CODE}",
-                    color = Color(0xFF70D6E9), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("App created and developed by Mandy Gervais",
+                        color = Color(0xFF70D6E9), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Version ${BuildConfig.VERSION_NAME}  •  Build ${BuildConfig.VERSION_CODE}",
+                        color = Color(0xFFE3EDF2), fontSize = 13.sp)
+                }
                 AppsHelpEntry("CLEANUP", "Monitor memory and storage, scan your TV and manage apps. Standard mode clears ShadowFox’s own cache. On supported rooted devices, you can also clear eligible apps’ caches.")
                 AppsHelpEntry("HELP", "Open Settings › Health alerts and support to preview a support report before sharing it.\nShadowFox TV  •  shadowfoxtv.ca")
             }
