@@ -50,7 +50,7 @@ jobs:
       - name: Assert candidate isolation
         run: |
           grep -q 'applicationId "ca.shadowfoxtv.taskkiller"' extracted/app/build.gradle
-          grep -q 'versionName "8.0.0"' extracted/app/build.gradle
+          grep -q 'versionName "8.0.1"' extracted/app/build.gradle
           test -f extracted/app/src/main/java/ca/shadowfoxtv/taskkiller/PerformanceCenter.kt
       - name: Preserve exact HQ ShadowFox logo
         run: |
