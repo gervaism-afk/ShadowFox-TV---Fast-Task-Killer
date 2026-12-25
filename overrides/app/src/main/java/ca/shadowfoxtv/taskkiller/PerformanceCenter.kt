@@ -195,7 +195,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Image(painterResource(R.drawable.shadowfox_logo), "ShadowFox", Modifier.size(40.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("SHADOWFOX ULTRA CLEANER", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = if (wide) 20.sp else 16.sp,lineHeight=24.sp)
+                    Text("SHADOWFOX TV CLEANER", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = if (wide) 20.sp else 16.sp,lineHeight=24.sp)
                     Text("PERFORMANCE CONSOLE  /  ${BuildConfig.VERSION_NAME}", color = Cyan, fontSize = 9.sp,lineHeight=14.sp,letterSpacing = 1.sp)
                 }
                 if (wide) Text(snapshot?.mode ?: "Checking capabilities", color = Amber, fontSize = 12.sp)
@@ -206,7 +206,7 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                 }
             }
             if(updater.latest!=null && !updateHidden) {
-                Section("ShadowFox update available",Modifier.fillMaxWidth()) {
+                Section("ShadowFox TV Cleaner update available",Modifier.fillMaxWidth()) {
                     Detail(updater.status)
                     Row(Modifier.widthIn(max=370.dp).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         ConsoleAction("Update now",Modifier.weight(1.4f),enabled=!busy && !updater.working) { updater.install(snapshot?.root==true) }

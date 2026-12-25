@@ -234,7 +234,7 @@ object GitHubReleaseUpdater {
             }
 
             val request = DownloadManager.Request(Uri.parse(apkUrl)).apply {
-                setTitle("ShadowFox TV - Task Killer v$version")
+                setTitle("ShadowFox TV Cleaner v$version")
                 setDescription("Downloading update")
                 setMimeType(APK_MIME)
                 setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

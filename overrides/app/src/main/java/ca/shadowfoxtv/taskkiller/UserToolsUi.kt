@@ -120,7 +120,7 @@ internal fun AboutCleanerDialog(onDismiss: () -> Unit) {
         modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(.92f),
         containerColor = Color(0xFF0A2030), titleContentColor = Color.White, textContentColor = Color.White,
         shape = CutCornerShape(topEnd = 12.dp, bottomStart = 12.dp), tonalElevation = 0.dp,
-        title = { Text("About ShadowFox Ultra Cleaner", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
+        title = { Text("About ShadowFox TV Cleaner", fontSize = 20.sp, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = (LocalConfiguration.current.screenHeightDp * .53f).dp)
                 .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

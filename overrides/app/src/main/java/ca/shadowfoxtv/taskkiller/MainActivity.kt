@@ -180,7 +180,7 @@ private fun MobileDashboard(context: Context) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text("ShadowFox TV", color = WHITE, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                    Text("CACHE CLEANER • v${BuildConfig.VERSION_NAME}", color = CYAN, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("CLEANER • v${BuildConfig.VERSION_NAME}", color = CYAN, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Text("MOBILE PERFORMANCE CENTER", color = MUTED, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -404,7 +404,7 @@ private fun MasterDashboard(context: Context, isTelevision: Boolean) {
                         Broom(Modifier.size(64.dp))
                         Spacer(Modifier.width(14.dp))
                         Column {
-                            Text("CACHE CLEANER", color = WHITE, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                            Text("CLEANER", color = WHITE, fontSize = 17.sp, fontWeight = FontWeight.Black)
                             Text("Trim app cache without deleting data.", color = MUTED, fontSize = 8.sp)
                             Spacer(Modifier.height(9.dp))
                             MasterButton(if (busy) "CLEANING..." else "CLEAN NOW", 105.dp, !busy) { clean(CleanupAction.CACHE) }

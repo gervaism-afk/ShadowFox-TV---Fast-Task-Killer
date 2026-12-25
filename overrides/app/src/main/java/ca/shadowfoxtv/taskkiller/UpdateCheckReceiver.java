@@ -73,7 +73,7 @@ public class UpdateCheckReceiver extends BroadcastReceiver {
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "ShadowFox Updates", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("New ShadowFox TV - Task Killer versions");
+            channel.setDescription("New ShadowFox TV Cleaner versions");
             manager.createNotificationChannel(channel);
         }
 
@@ -87,7 +87,7 @@ public class UpdateCheckReceiver extends BroadcastReceiver {
                 ? new android.app.Notification.Builder(context, CHANNEL_ID)
                 : new android.app.Notification.Builder(context);
         builder.setSmallIcon(ca.shadowfoxtv.taskkiller.R.drawable.ic_stat_shadowfox_cache)
-                .setContentTitle("ShadowFox TV Cache Cleaner update available")
+                .setContentTitle("ShadowFox TV Cleaner update available")
                 .setContentText("Version " + latest + " is ready. Select to update.")
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true)

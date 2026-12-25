@@ -25,7 +25,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="ShadowFox TV - Task Killer"
+            android:text="ShadowFox TV Cleaner"
             android:textAlignment="center"
             android:textColor="@color/white"
             android:textSize="20sp"

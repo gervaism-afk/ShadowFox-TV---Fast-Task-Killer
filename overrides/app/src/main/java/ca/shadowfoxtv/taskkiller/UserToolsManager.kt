@@ -114,7 +114,7 @@ class UserToolsManager(context: Context) {
         val storage = StatFs(Environment.getDataDirectory().absolutePath)
         val settings = healthSettings()
         val report = buildString {
-            appendLine("SHADOWFOX SUPPORT REPORT")
+            appendLine("SHADOWFOX TV CLEANER SUPPORT REPORT")
             appendLine("Generated: ${SimpleDateFormat("yyyy-MM-dd HH:mm z", Locale.US).format(Date())}")
             appendLine("App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
