@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ShadowFox Ultra Cleaner</string>
+    <string name="app_name">ShadowFox TV Cleaner</string>
     <string name="title">ShadowFox TV</string>
     <string name="subtitle">CACHE CLEANER</string>
     <string name="clean_now">CLEAN NOW</string>
@@ -24,5 +24,5 @@
     <string name="storage_restricted">ANDROID PROTECTED</string>
     <string name="footer_note">Optimized for Android phones • tablets</string>
     <string name="version_short">v8.0.0</string>
-    <string name="version_label">ShadowFox Ultra Cleaner • v8.0.0</string>
+    <string name="version_label">ShadowFox TV Cleaner • v8.0.0</string>
 </resources>
