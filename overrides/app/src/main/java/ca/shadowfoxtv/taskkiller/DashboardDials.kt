@@ -46,6 +46,7 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
     val diskTotal = snapshot?.totalStorage?.takeIf { it > 0 }?.let { storageLabel(it)+" total" }
     val network = snapshot?.network ?: "Checking"
     val thermal = snapshot?.temperatureStatus ?: "Reading"
+    val overheated = thermal == "HOT" || thermal == "CRITICAL"
     val ramPos by animateFloatAsState((ram ?: 0).toFloat(),tween(650),label="Memory")
     val diskPos by animateFloatAsState((storage ?: 0).toFloat(),tween(650),label="Storage")
     val scorePos by animateFloatAsState((score ?: 0).toFloat(),tween(650),label="Device health")
@@ -76,7 +77,7 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
     val paint = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign=Paint.Align.CENTER } }
     Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().then(if(wide) Modifier.height(296.dp) else Modifier.aspectRatio(.93f))
-            .semantics { contentDescription="$clock. Memory ${ram ?: "unknown"} percent used, $memoryText, ${memoryTotal.orEmpty()}. Device health ${score ?: "unknown"} out of 100. Storage ${storage ?: "unknown"} percent used, $diskText, ${diskTotal.orEmpty()}." }) {
+            .semantics { contentDescription="$clock. Memory ${ram ?: "unknown"} percent used, $memoryText, ${memoryTotal.orEmpty()}. Device health ${score ?: "unknown"} out of 100. Thermal $thermal. Network $network. Storage ${storage ?: "unknown"} percent used, $diskText, ${diskTotal.orEmpty()}." }) {
             val unit = if(wide) min(size.width/764f,size.height/296f) else min(size.width/420f,size.height/450f)
             fun dial(x: Float,y: Float,r: Float,title: String,value: Float?,position: Float,detail: String,total: String? = null) {
                 withTransform({
@@ -88,7 +89,7 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
             val side = if (wide) 115f else 103f
             dial(-dx,side+6,side,"MEMORY",ram,ramPos,memoryText,memoryTotal)
             dial(dx,side+6,side,"STORAGE",storage,diskPos,diskText,diskTotal)
-            dial(0f,if(wide) 152f else 322f,if(wide) 149f else 129f,"DEVICE HEALTH",score,scorePos,"100 max")
+            dial(0f,if(wide) 152f else 322f,if(wide) 149f else 129f,"DEVICE HEALTH",score,scorePos,if (overheated) thermal else "100 max")
         }
         Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),horizontalArrangement=Arrangement.SpaceEvenly,
             verticalAlignment=Alignment.CenterVertically) {
@@ -96,7 +97,7 @@ internal fun DashboardDials(snapshot: UltimateSnapshot?, profile: String, wide: 
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { InstrumentIcon("network",ice,Modifier.size(17.dp))
             Text(network,color=white,fontSize=11.sp) }
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) { InstrumentIcon("thermal",pink,Modifier.size(17.dp))
-            Text(thermal,color=white,fontSize=11.sp) }
+            Text(thermal,color=if (overheated) pink else white,fontSize=11.sp) }
             if(wide) Text("REFRESH  /  15 SEC",color=Color(0xFFA0B5D3),fontSize=10.sp,letterSpacing=1.sp)
         }
     }
@@ -180,7 +181,7 @@ private fun DrawScope.tachometer(paint: Paint,title: String,value: Float?,positi
     label(reading,-3f,-25f,47f,white,true,if(reading.length>4) .82f else .95f)
     label(if(health) "POINTS" else "% USED",0f,-4f,10.5f,violet)
     if (total == null) {
-        label(detail,0f,12f,15f,Color(0xFFD7BAF8))
+        label(detail,0f,12f,15f,if (detail == "HOT" || detail == "CRITICAL") pink else Color(0xFFD7BAF8))
     } else {
         label(detail,0f,14f,17f,white,true,maxWidth=94f)
         label(total,0f,33f,17f,ice,true,maxWidth=84f)

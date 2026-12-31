@@ -138,9 +138,9 @@ class ShadowFoxProEngine(private val context: Context) {
                     "$checked • $stopped" + if (action.clearsCache) " • $cacheResult" else " • RAM change +${formatBytes(ramFreed)}"
                 } else {
                     if (android.os.Build.VERSION.SDK_INT >= 34) {
-                        if (storageFreed == 0L && cacheComplete) "No ShadowFox cache to reclaim. Android requires manual app stopping."
+                        if (storageFreed == 0L) "ShadowFox only • $cacheResult. Android requires manual app stopping."
                         else "ShadowFox cache reclaimed • ${formatBytes(storageFreed)}. Android requires manual app stopping."
-                    } else "STANDARD MODE • $attempted background requests (unverified) • RAM change +${formatBytes(ramFreed)} • ${formatBytes(storageFreed)} own cache reclaimed"
+                    } else "STANDARD MODE • $attempted background requests (unverified) • RAM change +${formatBytes(ramFreed)} • ShadowFox only • $cacheResult"
                 }
                 val verificationMissing = root && listedApps != null && action != CleanupAction.CACHE && !verified
                 val finalSummary = summary +
@@ -358,12 +358,7 @@ class ShadowFoxProEngine(private val context: Context) {
         return RootExec(result.success, result.output)
     }
 
-    private fun formatBytes(bytes: Long): String {
-        if (bytes <= 0L) return "0 MB"
-        if (bytes < 1024L * 1024L) return "${(bytes / 1024L).coerceAtLeast(1L)} KB"
-        val mb = bytes / (1024.0 * 1024.0)
-        return if (mb >= 1024.0) String.format(Locale.US, "%.2f GB", mb / 1024.0) else String.format(Locale.US, "%.0f MB", mb)
-    }
+    private fun formatBytes(bytes: Long) = DeviceReadings.size(bytes)
 
     private data class RootExec(val success: Boolean, val output: String)
 }

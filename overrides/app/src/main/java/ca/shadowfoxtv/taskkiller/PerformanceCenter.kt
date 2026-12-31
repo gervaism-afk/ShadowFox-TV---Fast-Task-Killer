@@ -44,9 +44,7 @@ private val Muted = Color(0xFFB6C9D8)
 private val Ink = Color(0xFFF2F8FD)
 private val Tabs = listOf("Dashboard", "Optimize", "Streaming", "Applications", "Device Center", "Settings")
 
-private fun bytes(value: Long): String = if (value >= 1073741824L)
-    String.format(Locale.US, "%.2f GB", value / 1073741824.0)
-else String.format(Locale.US, "%.0f MB", value.coerceAtLeast(0) / 1048576.0)
+private fun bytes(value: Long) = DeviceReadings.size(value)
 
 @Composable
 private fun Action(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, selected: Boolean = false, onClick: () -> Unit) {

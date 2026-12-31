@@ -119,23 +119,27 @@ class UltimateManager(private val context: Context) {
         val storage = StorageReport(stat.totalBytes, stat.availableBytes, stat.totalBytes - stat.availableBytes, 0L)
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val active = cm.activeNetwork
-        val networkConnected = active != null && cm.getNetworkCapabilities(active)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-        val networkLabel = if (networkConnected) "ONLINE" else "OFFLINE"
+        val capsNow = active?.let(cm::getNetworkCapabilities)
+        val networkLabel = DeviceReadings.network(
+            capsNow?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true,
+            capsNow?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        )
+        val thermal = thermalStatus()
         val storageFreePct = if (storage.totalBytes > 0) (storage.freeBytes * 100 / storage.totalBytes).toInt() else 0
         var score = 100
         score -= ((usedPct - 65).coerceAtLeast(0) * 2).coerceAtMost(28)
         score -= ((20 - storageFreePct).coerceAtLeast(0) * 2).coerceAtMost(24)
-        if (!networkConnected) score -= 20
+        if (networkLabel != "ONLINE") score -= 20
         if (running > 20) score -= ((running - 20) / 2).coerceAtMost(10)
         UltimateSnapshot(
             mode = caps?.modeLabel ?: "DETECTING MODE",
             root = caps?.rooted ?: false,
-            health = score.coerceIn(0, 100),
+            health = DeviceReadings.health(score, thermal),
             ramUsedPercent = usedPct,
             freeRam = mem.availMem,
             freeStorage = storage.freeBytes,
             runningApps = running,
-            temperatureStatus = thermalStatus(),
+            temperatureStatus = thermal,
             network = networkLabel,
             totalRam = mem.totalMem, totalStorage = storage.totalBytes
         )
@@ -268,22 +272,28 @@ class UltimateManager(private val context: Context) {
     }
 
     suspend fun clearCache(): Long = withContext(Dispatchers.IO) {
-        val freed = if (RootShell.isRootAvailable()) {
-            ShadowFoxProEngine(app).clearEligibleCache(protectedPackages())
-        } else {
-            clearOwnCache()
-        }
-        appendHistory("CACHE CLEANER • ${formatBytes(freed)} cleared")
+        if (!RootShell.isRootAvailable()) return@withContext clearOwnCache()
+        val freed = ShadowFoxProEngine(app).clearEligibleCache(protectedPackages())
+        appendHistory("CACHE CLEANER • ${DeviceReadings.cleanup(freed, true)}")
         freed
     }
 
     fun clearOwnCache(): Long {
         val before = storageReport().appCacheBytes
-        app.cacheDir.listFiles()?.forEach { runCatching { it.deleteRecursively() } }
-        app.externalCacheDir?.listFiles()?.forEach { runCatching { it.deleteRecursively() } }
+        var complete = true
+        for (directory in listOfNotNull(app.cacheDir, app.externalCacheDir)) {
+            val files = runCatching { directory.listFiles() }.getOrNull()
+            if (files == null) {
+                complete = false
+                continue
+            }
+            for (file in files) {
+                if (!runCatching { file.deleteRecursively() }.getOrDefault(false)) complete = false
+            }
+        }
         val after = storageReport().appCacheBytes
         val freed = (before - after).coerceAtLeast(0)
-        appendHistory("APP CACHE • ${formatBytes(freed)} cleared")
+        appendHistory("APP CACHE • ${DeviceReadings.cleanup(freed, complete)}")
         return freed
     }
 
@@ -392,11 +402,6 @@ class UltimateManager(private val context: Context) {
 
     private fun shellQuote(value: String) = "'" + value.replace("'", "'\\''") + "'"
 
-    private fun formatBytes(bytes: Long): String {
-        if (bytes <= 0) return "0 MB"
-        val mb = bytes / (1024.0 * 1024.0)
-        return if (mb >= 1024) String.format(Locale.US, "%.2f GB", mb / 1024.0) else String.format(Locale.US, "%.0f MB", mb)
-    }
 }
 
 class MaintenanceReceiver : BroadcastReceiver() {
