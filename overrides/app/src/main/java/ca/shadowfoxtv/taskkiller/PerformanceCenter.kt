@@ -185,6 +185,28 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
         }
     }
     BackHandler(tab != "Dashboard") { tab = "Dashboard"; focusTab = true }
+    if (!preview) {
+        var ask by remember { mutableStateOf(!InstallReports.answered(context)) }
+        LaunchedEffect(Unit) { InstallReports.enqueue(context) }
+        if (ask) {
+            val declineFocus = remember { FocusRequester() }
+            fun choose(yes: Boolean) {
+                InstallReports.choose(context, yes)
+                ask = false
+            }
+            AlertDialog(
+                onDismissRequest = { choose(false) },
+                containerColor = Panel, titleContentColor = Ink,
+                title = { Text("Help count Cleaner installs?") },
+                text = { Detail("Once per version, send ShadowFox a random code, the version and whether this was an update or a new install. No device ID or account details. Optional. Change this in Settings at any time.") },
+                confirmButton = { Action("Allow") { choose(true) } },
+                dismissButton = {
+                    Action("No thanks", Modifier.focusRequester(declineFocus)) { choose(false) }
+                    LaunchedEffect(Unit) { declineFocus.requestFocus() }
+                }
+            )
+        }
+    }
     if (showAbout) AboutCleanerDialog { showAbout = false }
     if (showTools) UserToolsDialog(manager) { showTools = false }
     BoxWithConstraints(Modifier.fillMaxSize().background(Night).instrumentBackdrop().safeDrawingPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
@@ -353,6 +375,19 @@ internal fun PerformanceCenter(context: ComponentActivity, initialTab: String = 
                                     }
                                     Action("Health alerts and support",Modifier.widthIn(max=440.dp)) { showTools = true }
                                     Action("About",Modifier.widthIn(max=440.dp)) { showAbout = true }
+                                }
+                            }
+                            item {
+                                if (!preview) {
+                                    var enabled by remember { mutableStateOf(InstallReports.enabled(context)) }
+                                    Section("Privacy", Modifier.fillMaxWidth()) {
+                                        Detail("Share a random code per version and whether Cleaner was installed or updated. Turning this off stops future reports.")
+                                        ConsoleAction("Share install counts", Modifier.widthIn(max=440.dp),
+                                            subtitle=if (enabled) "On" else "Off", selected=enabled) {
+                                            enabled = !enabled
+                                            InstallReports.choose(context, enabled)
+                                        }
+                                    }
                                 }
                             }
                             item {

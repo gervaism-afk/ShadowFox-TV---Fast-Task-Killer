@@ -409,6 +409,9 @@ class MaintenanceReceiver : BroadcastReceiver() {
         val pending = goAsync()
         Thread {
             runCatching {
+                if (intent?.action == Intent.ACTION_MY_PACKAGE_REPLACED || intent?.action == Intent.ACTION_BOOT_COMPLETED) {
+                    InstallReports.enqueue(context)
+                }
                 val manager = UltimateManager(context)
                 if (manager.maintenanceEnabled()) {
                     when (intent?.action) {
